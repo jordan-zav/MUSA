@@ -1,6 +1,6 @@
 # Installation and execution routes
 
-Reference for MUSA 1.3.1; the first QGIS plugin release was 1.1.0.
+Reference for MUSA 1.3.2. Git release examples below use the published 1.3.1 tag.
 
 ## Choose a route
 
@@ -35,7 +35,7 @@ Linux/macOS:
 source .venv/bin/activate
 ~~~
 
-Install the 1.3.1 release source (once published) (requires Git):
+Install the published 1.3.1 source (requires Git):
 
 ~~~text
 python -m pip install "musa-multifractal[gis] @ git+https://github.com/jordan-zav/MUSA.git@v1.3.1"
@@ -89,8 +89,9 @@ assessment and relocation test, follow [TUTORIAL.md](TUTORIAL.md).
 
 ## QGIS
 
-Metadata declares QGIS 3.34–3.99 compatibility; the version checked in this
-documentation is 3.44.12. This range does not mean every version/system was tested.
+MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). Its metadata
+range is 3.34–4.99. The same ZIP was tested offscreen on Windows with QGIS
+3.44.12 and 4.4.1.
 
 1. Obtain the source and build the ZIP using development Python:
 
@@ -100,7 +101,7 @@ python scripts/build_qgis_plugin.py
 
 2. In QGIS, select Plugins > Manage and Install Plugins > Install from ZIP.
    Choose the new file in dist/qgis, or obtain the matching release ZIP.
-3. Open Vector > MUSA > MUSA Workbench. The current panel is in English.
+3. Open Vector > MUSA > MUSA Workbench. Use the dock’s language selector to switch between English and Spanish.
 
 The ZIP bundles the core without the Tk interface. NumPy, SciPy, Shapely, and
 Matplotlib must be available in QGIS Python; the plugin does not run pip
@@ -118,7 +119,7 @@ and results.
 | GitHub source / pip from Git | Available; pin a release or commit |
 | Python wheel from pyproject.toml | Built and installed separately in the earlier audit; a point example ran without QGIS |
 | PyPI, musa-multifractal | The November 2, 2026 audit found no project; these instructions do not assume a later PyPI publication |
-| Plugin ZIP 1.3.1 | Release v1.3.1 on GitHub (once published); QGIS 3.44.12 was tested |
+| Plugin ZIP | 1.3.2 builds from this checkout. For public ZIPs, see GitHub Releases. |
 | Official QGIS plugin catalog | Check the catalog's version separately; the earlier audit did not establish a catalog publication |
 | musa analysis command / python -m musa | Not implemented |
 | musa-ui | Legacy Tk launcher; neither the QGIS interface nor a recipe runner |

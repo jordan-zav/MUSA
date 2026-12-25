@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 import zipfile
 
 faulthandler.enable()
@@ -49,9 +50,9 @@ from qgis.core import (
     QgsProject,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtCore import Qt, QUrl, qVersion
 from qgis.PyQt.QtGui import QColor, QFont, QFontDatabase
-from qgis.PyQt.QtWidgets import QMainWindow
+from qgis.PyQt.QtWidgets import QMainWindow, QPlainTextEdit
 from qgis.gui import QgsMapCanvas
 from osgeo import ogr
 import numpy as np
@@ -379,9 +380,9 @@ interval = ','.join(str(float(value)) for value in np.geomspace(10, 1000, 16))
 dock.scaling_scales.setText(interval)
 assert dock.scaling_scales.text() == interval
 assert len(dock.config().scaling_scales_m) == 16
-assert dock.scaling_scales.lineWrapMode() == dock.scaling_scales.WidgetWidth
+assert dock.scaling_scales.lineWrapMode() == QPlainTextEdit.LineWrapMode.WidgetWidth
 dock.apply_config(config)
-iface.window.resizeDocks([dock], [600], Qt.Horizontal)
+iface.window.resizeDocks([dock], [600], Qt.Orientation.Horizontal)
 iface.window.show()
 dock.start_run()
 wait_until(lambda: dock.task is None)
@@ -480,7 +481,7 @@ from qgis.PyQt.QtTest import QTest
 dock.result_tabs.setCurrentIndex(0)
 app.processEvents()
 canvas = dock.spectrum_preview.canvas
-QTest.mouseClick(canvas, Qt.LeftButton, pos=canvas.rect().center())
+QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=canvas.rect().center())
 app.processEvents()
 assert len(dock.spectrum_preview.dialogs) == 1
 dialog = dock.spectrum_preview.dialogs[0]
@@ -509,13 +510,13 @@ from qgis.PyQt.QtCore import QPoint, QPointF
 from qgis.PyQt.QtGui import QWheelEvent
 wheel_position = QPointF(dock.spectrum_preview.canvas.rect().center())
 wheel = QWheelEvent(wheel_position, wheel_position, QPoint(), QPoint(0, -120),
-                    Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+                    Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
 dock.results_page.verticalScrollBar().setValue(0)
 app.sendEvent(dock.spectrum_preview.canvas, wheel)
 assert dock.results_page.verticalScrollBar().value() > 0
 selected_center = dock.spectrum_center.currentIndex()
 wheel = QWheelEvent(wheel_position, wheel_position, QPoint(), QPoint(0, -120),
-                    Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+                    Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
 app.sendEvent(dock.spectrum_center, wheel)
 assert dock.spectrum_center.currentIndex() == selected_center
 dock.results_page.verticalScrollBar().setValue(dock.results_page.verticalScrollBar().maximum())
@@ -562,9 +563,9 @@ app.processEvents()
 dock.tabs.widget(1).verticalScrollBar().setValue(dock.tabs.widget(1).verticalScrollBar().maximum())
 app.processEvents()
 assert iface.window.grab().save(str(session / "qgis_scaling_quality.png"))
-from processing.gui.AlgorithmDialog import AlgorithmDialog
-scaling_dialog = AlgorithmDialog(QgsApplication.processingRegistry().algorithmById("musa:scaling_support").create())
-scaling_dialog.setParameters(scaling_params)
+with patch("processing.tools.general.iface", iface):
+    scaling_dialog = processing.createAlgorithmDialog("musa:scaling_support", scaling_params)
+assert scaling_dialog is not None
 scaling_dialog.resize(1100, 850)
 scaling_dialog.show()
 app.processEvents()
@@ -587,13 +588,14 @@ if (detached_output / "run_manifest.json").exists():
 print("PASS unload during active task and provider removal", flush=True)
 from musa_qgis._core.musa import __version__
 assert __version__ == build["version"]
-report = {"qgis_version": Qgis.QGIS_VERSION, "python_version": sys.version,
+report = {"qgis_version": Qgis.QGIS_VERSION, "qt_version": qVersion(), "python_version": sys.version,
           "software_version": __version__, "bundle": str(args.bundle), "session": str(session),
           "settings_path": QgsApplication.qgisSettingsDirPath(),
           "qt_platform": os.environ["QT_QPA_PLATFORM"], "status": "passed"}
 report.update(cpu_seconds_main_process=time.process_time() - cpu_started,
               wall_seconds=time.perf_counter() - wall_started)
 (session / "validation.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+print(f"PASS: MUSA {__version__}, QGIS {Qgis.QGIS_VERSION}, Qt {qVersion()}, offscreen", flush=True)
 print("VALIDATION", session / "validation.json", flush=True)
 iface.window.close()
 project.clear()

@@ -44,9 +44,8 @@ Installation with pip from GitHub is available. PyPI publication and a general
 installed recipe-running CLI remain pending. The existing musa-ui entry point
 opens the legacy Tk interface; it is not the QGIS workbench or a headless runner.
 
-MUSA 1.3.1 is the current QGIS plugin release (the first was 1.1.0). Download musa_qgis-1.3.1.zip from the
-[latest release](https://github.com/jordan-zav/MUSA/releases/latest) and install it with
-Plugins > Manage and Install Plugins > Install from ZIP.
+MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). For an available public ZIP, see the
+[latest release](https://github.com/jordan-zav/MUSA/releases/latest). To build 1.3.2 from this source and install it, follow the [QGIS guide](docs/QGIS.md).
 
 ![MUSA workbench in a real QGIS runtime with synthetic data](docs/images/qgis_musa_workbench.png)
 

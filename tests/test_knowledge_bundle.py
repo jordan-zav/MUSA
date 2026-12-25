@@ -1,7 +1,10 @@
+import configparser
 import importlib.util
 from pathlib import Path
 import zipfile
 import re
+
+from musa import __version__
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +40,12 @@ def test_packaged_learning_chapters_are_exact_sources_and_help_is_local(tmp_path
                 assert image.endswith(f'.{language}.png')
                 assert archive.read('musa_qgis/knowledge/' + image) == (ROOT / 'docs' / image).read_bytes()
         assert bundle.stat().st_size <= 8_000_000
-        assert "version=1.3.1" in archive.read("musa_qgis/metadata.txt").decode()
+        meta = configparser.ConfigParser()
+        meta.read_string(archive.read("musa_qgis/metadata.txt").decode("utf-8"))
+        assert meta["general"]["version"] == __version__
+        assert meta["general"]["qgisMinimumVersion"] == "3.34"
+        assert meta["general"]["qgisMaximumVersion"] == "4.99"
+        assert "supportsQt6" not in meta["general"]
 
 
 def test_spanish_results_comparison_uses_complete_spanish_sentences(tmp_path):

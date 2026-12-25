@@ -1,4 +1,4 @@
-# Guía de usuario de MUSA 1.3.1
+# Guía de usuario de MUSA 1.3.2
 
 MUSA mide la distribución de longitud de líneas en celdas cuadradas dentro de un dominio de observación 2D. Proporciona espectros descriptivos globales y locales, junto con un diagnóstico separado del escalamiento en un intervalo finito. Estas rutas tienen reglas de aceptación distintas. Sus resultados describen la medida cartografiada; las interpretaciones de permeabilidad, favorabilidad geológica, conectividad 3D o una clasificación universal de fractalidad requieren evidencia externa.
 
@@ -6,7 +6,7 @@ El recorrido ilustrado utiliza la interfaz vigente y una red sintética de fract
 
 ## 1. Instalar y elegir una ruta de cálculo
 
-Consulta [INSTALLATION.md](INSTALLATION.md) para las dependencias de Python y el ZIP de QGIS. Python requiere una versión >=3.10; el uso habitual con líneas y SIG necesita el extra gis. El plugin utiliza NumPy, SciPy, Shapely y Matplotlib en el Python de QGIS. Instalarlos en otro Python deja intacto el entorno de QGIS. MUSA requiere instalar las dependencias por separado. Se comprobó QGIS 3.44.12; el intervalo 3.34–3.99 de los metadatos expresa el rango declarado, cuya comprobación depende de la versión y el sistema.
+Consulta [INSTALLATION.md](INSTALLATION.md) para las dependencias de Python y el ZIP de QGIS. Python requiere una versión >=3.10; el uso habitual con líneas y SIG necesita el extra gis. El plugin utiliza NumPy, SciPy, Shapely y Matplotlib en el Python de QGIS. Instalarlos en otro Python deja intacto el entorno de QGIS. MUSA requiere instalar las dependencias por separado. MUSA es compatible con QGIS 3.34+ (Qt5) y 4.4+ (Qt6). El ZIP de 1.3.2 se comprobó fuera de pantalla en Windows con QGIS 3.44.12 y 4.4.1.
 
 En QGIS, habilita el plugin y abre Vector > MUSA > MUSA Workbench. Para el diagnóstico independiente, abre Processing Toolbox > MUSA > Lineament analysis > Assess Renyi scaling support, identificador musa:scaling_support.
 

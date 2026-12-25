@@ -3,7 +3,6 @@
 import json
 
 from qgis.core import (
-    QgsProcessing,
     QgsProcessingAlgorithm,
     QgsProcessingException,
     QgsProcessingParameterBoolean,
@@ -18,6 +17,7 @@ from qgis.core import (
     QgsProcessingProvider,
 )
 
+from .compat import NUMBER_TYPE, SOURCE_TYPE
 from .i18n import tr
 from .inputs import make_analyzer, snapshot_sources
 from .native_gis import export_mother_layers
@@ -70,9 +70,9 @@ class AnalyzeAlgorithm(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         lang = default_language()
-        self.addParameter(QgsProcessingParameterFeatureSource("LINES", tr(lang, "lbl_lineaments"), [QgsProcessing.TypeVectorLine]))
+        self.addParameter(QgsProcessingParameterFeatureSource("LINES", tr(lang, "lbl_lineaments"), [SOURCE_TYPE.TypeVectorLine]))
         self.addParameter(
-            QgsProcessingParameterFeatureSource("BOUNDARY", tr(lang, "proc_boundary"), [QgsProcessing.TypeVectorPolygon])
+            QgsProcessingParameterFeatureSource("BOUNDARY", tr(lang, "proc_boundary"), [SOURCE_TYPE.TypeVectorPolygon])
         )
         self.addParameter(
             QgsProcessingParameterCrs("CRS", tr(lang, "proc_crs"), defaultValue="ProjectCrs")
@@ -84,7 +84,7 @@ class AnalyzeAlgorithm(QgsProcessingAlgorithm):
                 QgsProcessingParameterNumber(
                     "MOTHER",
                     tr(lang, "proc_mother"),
-                    type=QgsProcessingParameterNumber.Double,
+                    type=NUMBER_TYPE.Double,
                     defaultValue=4000.0,
                     minValue=0.001,
                 )
@@ -95,7 +95,7 @@ class AnalyzeAlgorithm(QgsProcessingAlgorithm):
             )
             self.addParameter(QgsProcessingParameterNumber(
                 "RESOLUTION", tr(lang, "lbl_resolution"),
-                type=QgsProcessingParameterNumber.Double, defaultValue=0, minValue=0))
+                type=NUMBER_TYPE.Double, defaultValue=0, minValue=0))
             for key, label_key, value in (
                 ("Q_MIN", "proc_q_min", 0),
                 ("Q_MAX", "proc_q_max", 4),
@@ -104,7 +104,7 @@ class AnalyzeAlgorithm(QgsProcessingAlgorithm):
             ):
                 self.addParameter(
                     QgsProcessingParameterNumber(
-                        key, tr(lang, label_key), type=QgsProcessingParameterNumber.Double, defaultValue=value
+                        key, tr(lang, label_key), type=NUMBER_TYPE.Double, defaultValue=value
                     )
                 )
             for key, label, default in (
@@ -201,8 +201,8 @@ class ScalingSupportAlgorithm(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         lang = default_language()
-        self.addParameter(QgsProcessingParameterFeatureSource("LINES", tr(lang, "lbl_lineaments"), [QgsProcessing.TypeVectorLine]))
-        self.addParameter(QgsProcessingParameterFeatureSource("BOUNDARY", tr(lang, "proc_boundary"), [QgsProcessing.TypeVectorPolygon]))
+        self.addParameter(QgsProcessingParameterFeatureSource("LINES", tr(lang, "lbl_lineaments"), [SOURCE_TYPE.TypeVectorLine]))
+        self.addParameter(QgsProcessingParameterFeatureSource("BOUNDARY", tr(lang, "proc_boundary"), [SOURCE_TYPE.TypeVectorPolygon]))
         self.addParameter(QgsProcessingParameterCrs("CRS", tr(lang, "proc_crs"), defaultValue="ProjectCrs"))
         self.addParameter(QgsProcessingParameterString("SCALES", tr(lang, "proc_scales"), defaultValue="", multiLine=True))
         for key, label_key, value in (
@@ -211,8 +211,8 @@ class ScalingSupportAlgorithm(QgsProcessingAlgorithm):
             ("Q_MAX", "proc_q_max", 2),
             ("Q_STEP", "proc_q_step", 1),
         ):
-            self.addParameter(QgsProcessingParameterNumber(key, tr(lang, label_key), type=QgsProcessingParameterNumber.Double, defaultValue=value))
-        self.addParameter(QgsProcessingParameterNumber("NULL_REPLICATES", tr(lang, "proc_null_reps"), type=QgsProcessingParameterNumber.Integer, defaultValue=0, minValue=0, maxValue=9999))
+            self.addParameter(QgsProcessingParameterNumber(key, tr(lang, label_key), type=NUMBER_TYPE.Double, defaultValue=value))
+        self.addParameter(QgsProcessingParameterNumber("NULL_REPLICATES", tr(lang, "proc_null_reps"), type=NUMBER_TYPE.Integer, defaultValue=0, minValue=0, maxValue=9999))
         self.addParameter(QgsProcessingParameterEnum(
             "RENYI_ORDER_POLICY", tr(lang, "lbl_order_policy"),
             options=[tr(lang, "policy_legacy_block"), tr(lang, "policy_inform_q0_q2")], defaultValue=0))
@@ -221,8 +221,8 @@ class ScalingSupportAlgorithm(QgsProcessingAlgorithm):
             options=[tr(lang, "tail_upper"), tr(lang, "tail_two_sided")], defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber(
             "COARSE_TRIM", tr(lang, "proc_coarse_trim"),
-            type=QgsProcessingParameterNumber.Double, defaultValue=0, minValue=0, maxValue=1e6))
-        self.addParameter(QgsProcessingParameterNumber("SEED", tr(lang, "lbl_seed"), type=QgsProcessingParameterNumber.Integer, defaultValue=42, minValue=0))
+            type=NUMBER_TYPE.Double, defaultValue=0, minValue=0, maxValue=1e6))
+        self.addParameter(QgsProcessingParameterNumber("SEED", tr(lang, "lbl_seed"), type=NUMBER_TYPE.Integer, defaultValue=42, minValue=0))
         self.addParameter(QgsProcessingParameterBoolean(
             "CLASSIC_COMPARISON", TEXTS[lang]["classic"], defaultValue=False))
         self.addParameter(QgsProcessingParameterFolderDestination("OUTPUT", tr(lang, "proc_output")))

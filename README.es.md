@@ -26,9 +26,8 @@ de terminal para recetas siguen pendientes**; musa-ui es el lanzador Tk legado.
 
 ## Instalación en QGIS
 
-QGIS es la interfaz principal de MUSA. MUSA 1.3.1 es la release actual del plugin (la primera fue 1.1.0):
-descarga musa_qgis-1.3.1.zip desde la [última release](https://github.com/jordan-zav/MUSA/releases/latest)
-e instálalo con Complementos > Administrar e instalar complementos > Instalar a partir de ZIP.
+QGIS es la interfaz principal de MUSA. MUSA 1.3.2 es compatible con QGIS 3.34+ (Qt5) y QGIS 4.4+ (Qt6).
+Consulta la [última release](https://github.com/jordan-zav/MUSA/releases/latest) para descargar un ZIP público o la [guía de QGIS](docs/QGIS.md) para construir e instalar el ZIP de 1.3.2 desde el código fuente.
 El panel acoplable es bilingüe (español e inglés): detecta el idioma de QGIS al abrirse y permite alternar en vivo toda la interfaz, los gráficos de espectros y la pestaña Fundamentos desde el selector superior.
 
 Empieza por el [manual ilustrado en español](docs/USER_GUIDE.es.md), con capturas,

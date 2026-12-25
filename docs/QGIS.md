@@ -18,10 +18,9 @@ is written to dist/qgis). In QGIS, open Plugins > Manage and Install
 Plugins > Install from ZIP and select the archive. Open
 Vector > MUSA > MUSA Workbench, or use the MUSA toolbar button.
 
-MUSA 1.3.1 is the current QGIS plugin release (the first was 1.1.0); the ZIP is
-attached to the v1.3.1 GitHub release.
-Metadata targets QGIS 3.34–3.99. The release was tested on QGIS 3.44.12;
-metadata does not imply all versions have been tested. QGIS 4 is not yet supported.
+MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). The declared
+metadata range is 3.34–4.99. The same ZIP was tested offscreen on Windows
+with QGIS 3.44.12 and 4.4.1.
 The plugin bundles its own core, without changing global Python import paths.
 
 NumPy, SciPy, Shapely and Matplotlib must be available in QGIS's Python runtime.

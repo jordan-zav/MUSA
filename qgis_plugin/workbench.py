@@ -38,7 +38,6 @@ from qgis.PyQt.QtWidgets import (
 from qgis.core import (
     QgsApplication,
     QgsGraduatedSymbolRenderer,
-    QgsMapLayerProxyModel,
     QgsProject,
     QgsRendererRange,
     QgsSymbol,
@@ -47,6 +46,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsMapLayerComboBox, QgsProjectionSelectionWidget
 
+from .compat import LINE_LAYER, POLYGON_LAYER, enum_int
 from .i18n import UI_TEXTS, tr
 from .inputs import make_analyzer, snapshot_sources, validate_metric_crs
 from .native_gis import export_mother_layers
@@ -59,7 +59,7 @@ class AnalysisTask(QgsTask):
     message = pyqtSignal(str)
 
     def __init__(self, snapshot, config, output, receiver, language="en"):
-        super().__init__(tr(language, "task_title"), QgsTask.CanCancel)
+        super().__init__(tr(language, "task_title"), QgsTask.Flag.CanCancel)
         self.snapshot, self.config, self.output = snapshot, config, output
         self.receiver = weakref.ref(receiver)
         self.manifest, self.error = None, ""
@@ -117,6 +117,10 @@ class ScaleListEdit(QPlainTextEdit):
         self.setTextCursor(cursor)
 
 
+_PROPORTIONAL_HEIGHT = enum_int(QTextBlockFormat.LineHeightTypes.ProportionalHeight)
+_IMAGE_RESOURCE = enum_int(QTextDocument.ResourceType.ImageResource)
+
+
 class LearningBrowser(QTextBrowser):
     """Keep the teaching diagram inside a resized dock's text column."""
 
@@ -134,10 +138,10 @@ class LearningBrowser(QTextBrowser):
                 fragment = iterator.fragment()
                 if fragment.isValid() and fragment.charFormat().isImageFormat():
                     block_format = block.blockFormat()
-                    if block_format.lineHeight() != 100 or block_format.lineHeightType() != QTextBlockFormat.ProportionalHeight:
+                    if block_format.lineHeight() != 100 or block_format.lineHeightType() != _PROPORTIONAL_HEIGHT:
                         image_blocks.append(block.position())
                     fmt = fragment.charFormat().toImageFormat()
-                    resource = self.document().resource(QTextDocument.ImageResource, QUrl(fmt.name()))
+                    resource = self.document().resource(_IMAGE_RESOURCE, QUrl(fmt.name()))
                     if resource is not None and hasattr(resource, "width") and resource.width() > 0:
                         width, height = image_display_size(self.viewport().width(), resource.width(),
                                                            resource.height(), self.document().documentMargin())
@@ -155,11 +159,11 @@ class LearningBrowser(QTextBrowser):
             for position in image_blocks:
                 cursor.setPosition(position)
                 block_format = cursor.blockFormat()
-                block_format.setLineHeight(100, QTextBlockFormat.ProportionalHeight)
+                block_format.setLineHeight(100, _PROPORTIONAL_HEIGHT)
                 cursor.setBlockFormat(block_format)
             for position, length, fmt in changes:
                 cursor.setPosition(position)
-                cursor.setPosition(position + length, QTextCursor.KeepAnchor)
+                cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
                 cursor.setCharFormat(fmt)
             cursor.endEditBlock()
             self.document().markContentsDirty(0, self.document().characterCount())
@@ -187,7 +191,7 @@ class MusaDock(QDockWidget):
         layout = QVBoxLayout(body)
         header = QHBoxLayout()
         logo = QLabel()
-        logo.setPixmap(QPixmap(icon_path()).scaled(56, 56, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        logo.setPixmap(QPixmap(icon_path()).scaled(56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
         header.addWidget(logo)
         self.header_title = QLabel()
         self._bind_label(self.header_title, "header_title")
@@ -205,8 +209,8 @@ class MusaDock(QDockWidget):
         layout.addWidget(self.tabs, 1)
 
         self.analysis_page, form = self._tab("Analysis")
-        self.lines = self._layer_combo(QgsMapLayerProxyModel.LineLayer)
-        self.boundary = self._layer_combo(QgsMapLayerProxyModel.PolygonLayer)
+        self.lines = self._layer_combo(LINE_LAYER)
+        self.boundary = self._layer_combo(POLYGON_LAYER)
         inputs = self._group(form, "grp_inputs")
         self._add_row(inputs, "lbl_lineaments", self.lines)
         self._add_row(inputs, "lbl_boundary", self.boundary)
@@ -368,7 +372,7 @@ class MusaDock(QDockWidget):
         self.results_page, results = self._tab("Results")
         self.summary = QLabel()
         self.summary.setWordWrap(True)
-        self.summary.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        self.summary.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         results.addWidget(self.summary)
         self.comparison_summary = QLabel()
         self.comparison_summary.setWordWrap(True)
@@ -385,9 +389,9 @@ class MusaDock(QDockWidget):
         spectra = self._group(spectrum_layout, "grp_choose_domain")
         self.spectrum_domain, self.spectrum_center, self.spectrum_size, self.spectrum_estimator = (ScrollSafeComboBox() for _ in range(4))
         for combo in (self.spectrum_domain, self.spectrum_center, self.spectrum_size, self.spectrum_estimator):
-            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(12)
-            combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._spectrum_index = []
         self._spectrum_figure = None
         for key, combo in (("lbl_domain", self.spectrum_domain), ("lbl_win_center", self.spectrum_center),
@@ -395,10 +399,10 @@ class MusaDock(QDockWidget):
             self._add_row(spectra, key, combo)
         self.spectrum_note = QLabel()
         self.spectrum_note.setWordWrap(True)
-        self.spectrum_note.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        self.spectrum_note.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         spectra.addRow(self.spectrum_note)
         self.spectrum_panel = ScrollSafeComboBox()
-        self.spectrum_panel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.spectrum_panel.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.spectrum_panel.setMinimumContentsLength(12)
         for name in ("f_alpha", "dq", "tau", "alpha", "all"):
             self.spectrum_panel.addItem("", name)
@@ -406,13 +410,13 @@ class MusaDock(QDockWidget):
         self.spectrum_panel.currentIndexChanged.connect(self.render_selected_spectrum)
         self.spectrum_preview = ChartView(language=self.learning_language)
         self.spectrum_values = QTableWidget(0, 8)
-        self.spectrum_values.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.spectrum_values.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.spectrum_values.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.spectrum_values.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.spectrum_values.horizontalHeader().setStretchLastSection(True)
-        self.spectrum_values.horizontalHeader().setSectionResizeMode(7, QHeaderView.Stretch)
+        self.spectrum_values.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
         self.spectrum_values.setMinimumHeight(120)
         self._bind_tooltip(self.spectrum_values, "tt_table")
-        spectrum_split = QSplitter(Qt.Vertical)
+        spectrum_split = QSplitter(Qt.Orientation.Vertical)
         spectrum_split.addWidget(self.spectrum_preview)
         spectrum_split.addWidget(self.spectrum_values)
         spectrum_split.setStretchFactor(0, 4)
@@ -625,7 +629,7 @@ class MusaDock(QDockWidget):
         group = QGroupBox()
         self._i18n_groups.append((group, key))
         form = QFormLayout(group)
-        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         layout.addWidget(group)
         return form
 

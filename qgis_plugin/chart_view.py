@@ -5,15 +5,16 @@ from qgis.PyQt.QtWidgets import (
     QApplication, QComboBox, QDialog, QDoubleSpinBox, QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QScrollArea,
     QPushButton, QSizePolicy, QSpinBox, QVBoxLayout, QWidget,
 )
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 
+from .compat import mouse_position
 from .i18n import tr
 
 
 def _dialog(parent, title):
     dialog = QDialog(parent)
     dialog.setWindowTitle(title)
-    dialog.setAttribute(Qt.WA_DeleteOnClose)
+    dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     dialog.resize(1100, 820)
     dialog.setModal(False)
     return dialog
@@ -37,12 +38,13 @@ class ClickCanvas(FigureCanvasQTAgg):
         _scroll_page(self, event)
 
     def mousePressEvent(self, event):
-        self._press = event.pos()
+        self._press = mouse_position(event)
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
-        if event.button() == Qt.LeftButton and (event.pos() - getattr(self, '_press', event.pos())).manhattanLength() < 5:
+        position = mouse_position(event)
+        if event.button() == Qt.MouseButton.LeftButton and (position - getattr(self, '_press', position)).manhattanLength() < 5:
             self.clicked.emit()
 
 
@@ -55,7 +57,7 @@ class ScrollSafeComboBox(QComboBox):
 class ScrollSafeDoubleSpinBox(QDoubleSpinBox):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def wheelEvent(self, event):
         if self.hasFocus():
@@ -67,7 +69,7 @@ class ScrollSafeDoubleSpinBox(QDoubleSpinBox):
 class ScrollSafeSpinBox(QSpinBox):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def wheelEvent(self, event):
         if self.hasFocus():
@@ -86,7 +88,7 @@ class ChartView(QWidget):
         self.factory = None
         self.dialogs = []
         self.setMinimumHeight(240)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
     def set_language(self, language):
         self.language = language
@@ -105,7 +107,7 @@ class ChartView(QWidget):
         self.clear()
         self.factory = factory
         self.canvas = ClickCanvas(figure)
-        self.canvas.setCursor(Qt.PointingHandCursor)
+        self.canvas.setCursor(Qt.CursorShape.PointingHandCursor)
         self.canvas.setToolTip(tr(self.language, 'tt_chart_enlarge'))
         self.canvas.clicked.connect(self.open_enlarged)
         self.layout.addWidget(self.canvas)
@@ -139,9 +141,9 @@ class ImagePreview(QLabel):
         self.language = language
         self._loaded_once = False
         super().__init__(tr(language, 'img_select_prompt'), parent)
-        self.setAlignment(Qt.AlignCenter)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setMinimumSize(180, 180)
-        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.original = QPixmap()
         self.dialogs = []
 
@@ -161,23 +163,24 @@ class ImagePreview(QLabel):
 
     def _fit(self):
         if self.original.isNull():
-            self.setCursor(Qt.ArrowCursor)
+            self.setCursor(Qt.CursorShape.ArrowCursor)
             self.clear()
             self.setText(tr(self.language, 'img_none' if self._loaded_once else 'img_select_prompt'))
         else:
-            self.setCursor(Qt.PointingHandCursor)
-            self.setPixmap(self.original.scaled(self.contentsRect().size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setPixmap(self.original.scaled(self.contentsRect().size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._fit()
 
     def mousePressEvent(self, event):
-        self._press = event.pos()
+        self._press = mouse_position(event)
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.LeftButton and (event.pos() - getattr(self, '_press', event.pos())).manhattanLength() < 5:
+        position = mouse_position(event)
+        if event.button() == Qt.MouseButton.LeftButton and (position - getattr(self, '_press', position)).manhattanLength() < 5:
             self.open_enlarged()
         super().mouseReleaseEvent(event)
 
@@ -189,13 +192,13 @@ class ImagePreview(QLabel):
         scene = QGraphicsScene(dialog)
         scene.addPixmap(self.original)
         view = QGraphicsView(scene)
-        view.setRenderHint(QPainter.SmoothPixmapTransform)
-        view.setDragMode(QGraphicsView.ScrollHandDrag)
+        view.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        view.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         controls = QHBoxLayout()
         for key, callback in (
             ('btn_zoom_in', lambda: view.scale(1.25, 1.25)),
             ('btn_zoom_out', lambda: view.scale(.8, .8)),
-            ('btn_fit', lambda: view.fitInView(scene.sceneRect(), Qt.KeepAspectRatio)),
+            ('btn_fit', lambda: view.fitInView(scene.sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)),
             ('btn_actual_px', view.resetTransform),
         ):
             button = QPushButton(tr(self.language, key))
@@ -206,5 +209,5 @@ class ImagePreview(QLabel):
         self.dialogs.append(dialog)
         dialog.finished.connect(lambda _: self.dialogs.remove(dialog) if dialog in self.dialogs else None)
         dialog.show()
-        view.fitInView(scene.sceneRect(), Qt.KeepAspectRatio)
+        view.fitInView(scene.sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)
         return dialog

@@ -1,4 +1,4 @@
-# MUSA 1.3.1 user guide
+# MUSA 1.3.2 user guide
 
 MUSA measures the distribution of line length over square cells in a 2D
 observation domain. It provides descriptive global/local spectra and a separate
@@ -14,8 +14,8 @@ See [INSTALLATION.md](INSTALLATION.md) for Python dependencies and the QGIS ZIP.
 Python requires version >=3.10; ordinary line/GIS use needs the gis extra.
 The plugin uses NumPy, SciPy, Shapely, and Matplotlib in QGIS Python. Installing
 them in another Python does not change QGIS. MUSA does not install dependencies
-automatically. QGIS 3.44.12 was checked; the metadata range 3.34–3.99 is not a
-test matrix for all versions or systems.
+automatically. MUSA supports QGIS 3.34+ (Qt5) and 4.4+ (Qt6). The 1.3.2 ZIP
+was tested offscreen on Windows with QGIS 3.44.12 and 4.4.1.
 
 In QGIS, enable the plugin and open Vector > MUSA > MUSA Workbench. For the
 independent assessment, open Processing Toolbox > MUSA > Lineament analysis >

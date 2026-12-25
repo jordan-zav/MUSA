@@ -11,6 +11,7 @@ from qgis.core import (
     QgsWkbTypes,
 )
 
+from .compat import LINE_GEOMETRY, POLYGON_GEOMETRY
 from .i18n import tr
 
 
@@ -54,7 +55,7 @@ def snapshot_sources(lines, boundary, target_crs, transform_context=None, *, sel
             if not geometry.isGeosValid():
                 raise ValueError(tr(language, "err_invalid_transformed").format(fid=feature.id()))
             result.append(bytes(geometry.asWkb()))
-            if expected_type == QgsWkbTypes.LineGeometry:
+            if expected_type == LINE_GEOMETRY:
                 entry = {name: str(feature[name]) for name in retained}
                 entry.setdefault("fault_id", str(feature.id()))
                 attributes.append(entry)
@@ -62,8 +63,8 @@ def snapshot_sources(lines, boundary, target_crs, transform_context=None, *, sel
             raise ValueError(tr(language, "err_empty_input"))
         return tuple(result), tuple(attributes)
 
-    line_wkb, attributes = copy_source(lines, QgsWkbTypes.LineGeometry, selected_only)
-    boundary_wkb, _ = copy_source(boundary, QgsWkbTypes.PolygonGeometry, False)
+    line_wkb, attributes = copy_source(lines, LINE_GEOMETRY, selected_only)
+    boundary_wkb, _ = copy_source(boundary, POLYGON_GEOMETRY, False)
 
     def digest(items):
         value = hashlib.sha256()

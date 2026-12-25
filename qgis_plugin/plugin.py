@@ -1,7 +1,8 @@
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction
+
+from .compat import QAction
 
 from .i18n import tr
 from .learning import default_language
@@ -47,7 +48,7 @@ class MusaPlugin:
             from .workbench import MusaDock
 
             self.dock = MusaDock(self.iface, on_language_changed=self.update_action_labels)
-            self.iface.addDockWidget(Qt.RightDockWidgetArea, self.dock)
+            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
         self.dock.show()
         self.dock.raise_()
 
