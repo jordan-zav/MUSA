@@ -34,6 +34,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25629702"
     description: "DOI of version 1.3.2."
+  - type: doi
+    value: "10.5281/zenodo.25661462"
+    description: "DOI of version 1.4.0."
 license: GPL-3.0-or-later
 repository-code: "https://github.com/jordan-zav/MUSA"
 url: "https://github.com/jordan-zav/MUSA"

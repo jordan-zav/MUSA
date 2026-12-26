@@ -1,7 +1,7 @@
 {
   "title": "MUSA: Multifractal Spectrum Analyzer",
   "upload_type": "software",
-  "description": "QGIS plugin and Python library for fractal and multifractal analysis of fault, fracture and lineament maps. It computes Renyi dimensions and Chhabra-Jensen spectra from the exact trace length in each grid cell, checks whether a finite-range scaling estimate is supported before reporting it, and offers a Monte Carlo test that relocates the observed traces within the mapped area.",
+  "description": "QGIS plugin and Python library for fractal and multifractal analysis of fault, fracture and lineament maps. It computes Renyi dimensions and Chhabra-Jensen spectra from the exact trace length in each grid cell, checks whether a finite-range scaling estimate is supported before reporting it, and offers a Monte Carlo test that holds traces at the map edge fixed and relocates whole interior traces within the mapped area.",
   "creators": [
     {
       "name": "Zavaleta, Jordan",
@@ -27,6 +27,6 @@
       "resource_type": "software"
     }
   ],
-  "version": "1.3.1",
-  "publication_date": "2026-11-28"
+  "version": "1.4.0",
+  "publication_date": "2026-12-26"
 }
