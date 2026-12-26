@@ -59,7 +59,7 @@ iface = Interface()
 dock = MusaDock(iface)
 iface.window.addDockWidget(Qt.RightDockWidgetArea, dock)
 dock.setFloating(True)
-dock.setWindowTitle('MUSA 1.3.1 | QGIS 3.44.12')
+dock.setWindowTitle('MUSA 1.4.0 | QGIS 3.44.12')
 dock.show()
 reader = dock.learning_reader
 

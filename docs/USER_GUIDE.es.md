@@ -1,4 +1,4 @@
-# Guía de usuario de MUSA 1.3.2
+# Guía de usuario de MUSA 1.4.0
 
 MUSA mide la distribución de longitud de líneas en celdas cuadradas dentro de un dominio de observación 2D. Proporciona espectros descriptivos globales y locales, junto con un diagnóstico separado del escalamiento en un intervalo finito. Estas rutas tienen reglas de aceptación distintas. Sus resultados describen la medida cartografiada; las interpretaciones de permeabilidad, favorabilidad geológica, conectividad 3D o una clasificación universal de fractalidad requieren evidencia externa.
 
@@ -6,7 +6,7 @@ El recorrido ilustrado utiliza la interfaz vigente y una red sintética de fract
 
 ## 1. Instalar y elegir una ruta de cálculo
 
-Consulta [INSTALLATION.md](INSTALLATION.md) para las dependencias de Python y el ZIP de QGIS. Python requiere una versión >=3.10; el uso habitual con líneas y SIG necesita el extra gis. El plugin utiliza NumPy, SciPy, Shapely y Matplotlib en el Python de QGIS. Instalarlos en otro Python deja intacto el entorno de QGIS. MUSA requiere instalar las dependencias por separado. MUSA es compatible con QGIS 3.34+ (Qt5) y 4.4+ (Qt6). El ZIP de 1.3.2 se comprobó fuera de pantalla en Windows con QGIS 3.44.12 y 4.4.1.
+Consulta [INSTALLATION.md](INSTALLATION.md) para las dependencias de Python y el ZIP de QGIS. Python requiere una versión >=3.10; el uso habitual con líneas y SIG necesita el extra gis. El plugin utiliza NumPy, SciPy, Shapely y Matplotlib en el Python de QGIS. Instalarlos en otro Python deja intacto el entorno de QGIS. MUSA requiere instalar las dependencias por separado. MUSA es compatible con QGIS 3.34+ (Qt5) y 4.4+ (Qt6). El ZIP de 1.4.0 se comprobó fuera de pantalla en Windows con QGIS 3.44.12 y 4.4.1.
 
 En QGIS, habilita el plugin y abre Vector > MUSA > MUSA Workbench. Para el diagnóstico independiente, abre Processing Toolbox > MUSA > Lineament analysis > Assess Renyi scaling support, identificador musa:scaling_support.
 
@@ -66,6 +66,7 @@ Los siguientes son valores por defecto de RunConfig, cuya aplicación geológica
 | scaling_null_replicates; scaling_window_limit | 0; 25 | Prueba nula desactivada; límite de ventanas diagnosticadas, admite 1–1000 |
 | renyi_order_policy | legacy_block | Política de orden compartida del diagnóstico |
 | scaling_null_tail | upper | Nombre compartido de ScalingOptions.null_tail |
+| scaling_null_model; scaling_edge_tolerance_m | edge_fixed; 0,001 | Modelo nulo y tolerancia de borde en metros |
 | scaling_coarse_trim_min_effective_q2 | 0 | Nombre compartido del recorte del extremo grueso |
 
 El panel y RunConfig activan el diagnóstico para análisis nuevos. Una configuración nueva queda incompleta hasta introducir la resolución de observación positiva en Quality; el cero solicita ese dato. El análisis de Processing también exige Observation resolution. Utiliza la resolución de medición o cartografía de la fuente. Las unidades del CRS y un valor universal de un metro cumplen funciones distintas. Las recetas existentes conservan sus parámetros explícitos.
@@ -95,23 +96,34 @@ ScalingOptions es la configuración completa de Python para el diagnóstico inde
 | max_placement_attempts | 1000 | Entero positivo; máximo de intentos por traza |
 | renyi_order_policy | legacy_block | legacy_block o inform_q0_q2; esta última conserva advertencias de orden q0/q2 sin ese veto y mantiene los demás requisitos de ajuste y soporte |
 | null_tail | upper | upper o two_sided para el contraste Monte Carlo D0−D2 |
+| null_model | edge_fixed | Borde fijo; contained reproduce versiones anteriores y rechaza en exceso |
+| edge_tolerance_m | 0,001 | Distancia no negativa en metros desde el contorno o los huecos |
 | coarse_trim_min_effective_q2 | 0.0 | Desactivado, o >=1; recorte grueso del mapa observado mediante el mínimo de cajas efectivas q=2 entre cuatro orígenes |
 
 Antes del ajuste, la herramienta excluye cajas sin resolución o demasiado grandes. Al activar el recorte, elimina escalas del extremo grueso del soporte **observado** antes de cualquier recolocación, hasta cumplir el umbral q=2. El intervalo retenido queda fijo para todas las réplicas. La selección se basa en soporte efectivo. Las escalas retiradas y los conteos efectivos permanecen en scale_trimming. Una amplitud menor de una década tras el recorte impide la prueba nula y produce coarse_scale_trimming_below_one_decade.
 
-Para la política del artículo, utiliza renyi_order_policy=inform_q0_q2, null_tail=two_sided y coarse_trim_min_effective_q2=4. Difieren de los valores por defecto conservados por compatibilidad. El tutorial declara también resolución, escalas, semilla y réplicas.
+La configuración calibrada usa renyi_order_policy=inform_q0_q2, null_tail=two_sided, coarse_trim_min_effective_q2=4 y null_model=edge_fixed. El tutorial declara también resolución, escalas, semilla y réplicas.
 
 El diagnóstico promedia las curvas sobre cuatro orígenes desplazados fijos, ajusta frente a ln(1/tamaño de caja), compara predicciones lineales, cuadráticas y segmentadas, y conserva la sensibilidad a escalas y orígenes. Los quiebres segmentados se seleccionan de nuevo dentro de cada conjunto de entrenamiento. La medida del diagnóstico conserva la longitud sin ponderación zeta ni piso para q negativos.
 
 ## 5. Prueba condicional de recolocación de trazas
 
-El estadístico es T = D0−D2. Ambos órdenes deben tener respaldo compatible en el intervalo finito. El modelo traslada las formas de traza recortadas suministradas de forma independiente y uniforme entre posiciones factibles dentro del polígono. Conserva cantidad, forma, longitud, orientación y masa total, mientras cambia posiciones, cruces y dependencia espacial. Las orientaciones quedan fijas; las fracturas fuera de la observación y el efecto del borde sobre su registro requieren modelos adicionales.
+MUSA 1.4.0 sustituye el nulo espacial de la prueba opcional de reubicación Monte
+Carlo. Las versiones anteriores reubicaban por separado cada parte recortada. En
+simulaciones con trazas completas al azar recortadas a diez contornos de mapas
+públicos, esa regla rechazó el 94 % de los mapas evaluados, y el 46 % cuando las
+trazas se habían partido en las intersecciones, con un nivel nominal del 5 %. El
+modelo de borde fijo rechazó el 4,7 %. Conviene repetir todo valor p de
+reubicación obtenido con las versiones 1.1.0 a 1.3.2. Las dimensiones, los
+espectros y el diagnóstico de escalamiento no cambian.
+
+El estadístico es T = D0−D2. Ambos órdenes deben tener respaldo compatible en el intervalo finito. Borde fijo inmoviliza toda entidad recortada que esté a una distancia del contorno o de un hueco menor o igual a la tolerancia. Cada entidad interior se traslada uniformemente dentro del polígono contraído por esa tolerancia. Las partes de una entidad se desplazan juntas. Contención reproduce el modelo anterior y traslada por separado cada parte recortada dentro del polígono completo.
 
 El p de cola superior es (1 + count(T_sim >= T_obs))/(B+1). El bilateral es min(1, 2 min(p_upper,p_lower)), contando los empates contra el rechazo en ambas colas. El mínimo p bruto es 1/(B+1) o 2/(B+1), respectivamente. Con B=999, el mínimo bilateral es 0,002. Utilizar solo la cola superior puede omitir desviaciones por debajo del modelo nulo.
 
 write_scaling_reports aplica Holm a todos los soportes solicitados, incluidos los que carecen de prueba mediante p=1 conservador. Hay un contraste por soporte; los p repetidos junto a filas q del CSV corresponden a ese mismo contraste. Para m soportes, el primer rechazo posible de Holm a 0,05 exige 2m/(B+1) <=0,05 en una prueba bilateral. La salida registra la resolución Monte Carlo insuficiente.
 
-Se conservan también los intentos fallidos de simulación. Un fallo de colocación, soporte simulado insuficiente, modelo nulo degenerado o q0/q2 observado sin respaldo produce ausencia de p. null_replicates=0 desactiva la prueba. La ausencia de p conserva la abstención y deja sin evaluar la homogeneidad. El rechazo concierne a este modelo condicional de posiciones; una afirmación de multifractalidad exige más evidencia.
+Un fallo de colocación, la ausencia de trazas interiores en Borde fijo, un nulo degenerado o un ajuste sin respaldo para q=0 o q=2 deja el valor p vacío. Borde fijo conserva y cuenta las réplicas con pocas cajas efectivas. Contención se abstiene en ese caso. JSON y CSV registran el modelo, la tolerancia, el número de trazas fijas y movibles, y la fracción movible de la longitud observada. El informe avisa si hay solapes o indicios de nodado previo. null_replicates=0 desactiva la prueba. La ausencia de p conserva la abstención y deja sin evaluar la homogeneidad. El rechazo concierne a este modelo condicional de posiciones; una afirmación de multifractalidad exige más evidencia.
 
 ## 6. Ventanas móviles y relaciones planas
 

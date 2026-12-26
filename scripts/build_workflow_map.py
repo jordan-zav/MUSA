@@ -104,7 +104,7 @@ def diagram(language, folder):
     arrow((7.8, 7.5), (8.3, 7.5), True)
     ax.plot([11.95, 12.3, 12.3], [7.5, 7.5, 1.8], color='#426777', linewidth=1)
     arrow((12.3, 1.8), (7.8, 1.8))
-    ax.text(11.7, 10.7, 'MUSA 1.3.1', ha='right', fontsize=12, color='#24536b')
+    ax.text(11.7, 10.7, 'MUSA 1.4.0', ha='right', fontsize=12, color='#24536b')
     for extension in ('png', 'svg'):
         fig.savefig(folder / f'workflow.{language}.{extension}', dpi=120)
 

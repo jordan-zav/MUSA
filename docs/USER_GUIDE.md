@@ -1,4 +1,4 @@
-# MUSA 1.3.2 user guide
+# MUSA 1.4.0 user guide
 
 MUSA measures the distribution of line length over square cells in a 2D
 observation domain. It provides descriptive global/local spectra and a separate
@@ -14,7 +14,7 @@ See [INSTALLATION.md](INSTALLATION.md) for Python dependencies and the QGIS ZIP.
 Python requires version >=3.10; ordinary line/GIS use needs the gis extra.
 The plugin uses NumPy, SciPy, Shapely, and Matplotlib in QGIS Python. Installing
 them in another Python does not change QGIS. MUSA does not install dependencies
-automatically. MUSA supports QGIS 3.34+ (Qt5) and 4.4+ (Qt6). The 1.3.2 ZIP
+automatically. MUSA supports QGIS 3.34+ (Qt5) and 4.4+ (Qt6). The 1.4.0 ZIP
 was tested offscreen on Windows with QGIS 3.44.12 and 4.4.1.
 
 In QGIS, enable the plugin and open Vector > MUSA > MUSA Workbench. For the
@@ -48,11 +48,9 @@ caller is responsible for CRS/units. QGIS transforms the supplied layers into
 the chosen analysis CRS before the task starts.
 
 Harmonize duplicate/coincident traces and record the effect on length.
-Independent assessment rejects coincident multiplicity; it does not silently
-dissolve it. Descriptive preparation and moving windows have different
-contracts, described in [theory](theory.md). If a geometric union creates noded
-parts, the relocation model preserves those parts rather than recovering
-interpreted original fracture identities.
+The fixed-edge assessment reports coincident length and possible pre-noding.
+Supply the original features to preserve trace identity. Descriptive preparation
+and moving windows use the conventions described in [theory](theory.md).
 
 In Workbench, **Use selected lines only** uses the current line selection;
 the boundary uses all polygon features. Temporary layers and unsaved edits
@@ -139,6 +137,8 @@ are operational criteria, not universally calibrated geological values.
 | curvature_effect | 0.03 | Positive threshold for CV-RMSE gain divided by log-scale span |
 | cv_ratio | 0.75 | In (0,1); alternative/linear predictive-RMSE ratio; both gain and ratio conditions must pass to flag an alternative |
 | null_replicates | 0 | Off, or an integer 19–9999; requested relocations |
+| null_model | edge_fixed | Fixed edge; contained reproduces earlier versions and has inflated false rejections |
+| edge_tolerance_m | 0.001 | Nonnegative distance in metres from exterior and hole boundaries |
 | seed | 42 | Nonnegative integer; controls relocation random numbers |
 | max_placement_attempts | 1000 | Positive integer; maximum attempted placements per trace |
 | renyi_order_policy | legacy_block | legacy_block or inform_q0_q2; the latter retains q0/q2 order warnings without that order veto, while other fit/support gates still apply |
@@ -153,8 +153,8 @@ best R². Removed scales and effective counts remain in scale_trimming. Less
 than one decade after trimming prevents the null test, with status
 coarse_scale_trimming_below_one_decade.
 
-For the article policy use renyi_order_policy=inform_q0_q2,
-null_tail=two_sided, and coarse_trim_min_effective_q2=4. These differ from the
+The calibrated policy uses renyi_order_policy=inform_q0_q2,
+null_tail=two_sided, coarse_trim_min_effective_q2=4 and null_model=edge_fixed. These differ from the
 backward-compatible defaults. The tutorial also declares resolution, scales,
 seed, and replicate count rather than hiding them.
 
@@ -165,12 +165,20 @@ training fold. It applies no zeta or negative-q floor.
 
 ## 5. Conditional trace-relocation test
 
+MUSA 1.4.0 replaces the spatial null used by the optional Monte Carlo relocation
+test. Earlier versions relocated each clipped line part independently. In
+simulations with whole random traces clipped to ten public map outlines, that
+rule rejected 94% of the evaluated maps, and 46% when traces had been split at
+intersections, at a nominal 5%. The fixed-edge model rejected 4.7%. Repeat any
+relocation p-value obtained with versions 1.1.0 to 1.3.2. Dimensions, spectra
+and the scaling diagnostic are unaffected.
+
 The statistic is T = D0−D2. Both q=0 and q=2 must have compatible finite-range
-support. The model translates supplied clipped trace shapes independently
-and uniformly among feasible placements in the polygon. It retains count,
-shape, length, orientation, and total mass, while changing positions, crossings,
-and spatial dependence. It neither simulates new orientations nor reconstructs
-unobserved fractures or boundary censoring.
+support. Fixed edge leaves clipped features near the boundary in place and
+translates interior features uniformly within the contracted polygon. Parts of
+a feature move together. Select Contained to reproduce the earlier independent
+relocation of each clipped line part within the full polygon. Both models preserve
+length, shape and orientation.
 
 The upper-tail p is (1 + count(T_sim >= T_obs))/(B+1). The two-sided p is
 min(1, 2 min(p_upper,p_lower)), with ties counted against rejection in both
@@ -183,9 +191,11 @@ repeated CSV p values beside q rows are not independent tests. For m supports,
 the first possible Holm rejection at 0.05 requires 2m/(B+1) <=0.05 for a
 two-sided test. The output records inadequate Monte Carlo resolution.
 
-No simulation is selectively discarded until a fit succeeds. Failed placement,
-insufficient simulated support, a degenerate null, or unsupported observed
-q0/q2 yields no p value. null_replicates=0 disables the test. Missing p is not
+Failed placement, no movable features under Fixed edge, a degenerate null or
+unsupported observed q0/q2 yields no p value. Fixed edge retains and counts
+replicates with insufficient effective boxes. Contained abstains in that case.
+JSON and CSV record the model, tolerance, fixed and movable feature counts and
+the movable fraction of observed length. null_replicates=0 disables the test. Missing p is not
 p=1 and is not evidence of homogeneity. Rejection concerns this conditional
 placement model, not proof of multifractality.
 
@@ -318,7 +328,7 @@ Quality uses descriptive R²=0.9, length threshold 0 m, bootstrap off and defaul
 
 ![Quality settings and complete interval](images/user-guide/02-quality.png)
 
-The optional relocation test uses 99 replicates, seed 42 and the two-sided tail. The complete analysis with windows finishes in approximately five minutes on the walkthrough computer. Global p=0.02 and Holm p=0.46 over the 23-support family; minimum raw p=0.02. This demonstration cannot resolve the first Holm rejection at 0.05: at least 919 two-sided replicates are required, since 2 × 23 / (B + 1) ≤ 0.05. That minimum makes the threshold attainable; rejection also depends on the results. Results displays the resolution limit beside the p value.
+The saved walkthrough used the Contained model with 99 replicates, seed 42 and the two-sided tail. The complete analysis with windows finishes in approximately five minutes on the walkthrough computer. Global p=0.02 and Holm p=0.46 over the 23-support family; minimum raw p=0.02. This demonstration cannot resolve the first Holm rejection at 0.05: at least 919 two-sided replicates are required, since 2 × 23 / (B + 1) ≤ 0.05. That minimum makes the threshold attainable; rejection also depends on the results. Results displays the resolution limit beside the p value.
 
 ![Scaling assessment, comparison and Monte Carlo controls](images/user-guide/02b-scaling-options.png)
 

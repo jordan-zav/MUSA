@@ -13,12 +13,14 @@ import numpy as np
 
 from .control import AnalysisCancelled, check_cancelled
 from .core import MUSA
+from .trace_null import EDGE_TOLERANCE_M
 
 _RUN_LOCK = Lock()  # Matplotlib and GIS writers must not run concurrently here.
 
 
 @dataclass(frozen=True)
 class RunConfig:
+    """Host-independent options, including the scaling null model and edge tolerance."""
     mother_cell_m: float = 4000.0
     divisors: tuple = (2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32)
     q_min: float = -4.0
@@ -55,12 +57,15 @@ class RunConfig:
     scaling_null_tail: str = "upper"
     scaling_coarse_trim_min_effective_q2: float = 0.0
     classic_comparison: bool = False
+    scaling_null_model: str = "edge_fixed"
+    scaling_edge_tolerance_m: float = EDGE_TOLERANCE_M
 
     def scaling_options(self):
         from .scaling import ScalingOptions
         return ScalingOptions(self.scaling_resolution_m, null_replicates=self.scaling_null_replicates,
                               seed=self.seed, renyi_order_policy=self.renyi_order_policy,
-                              null_tail=self.scaling_null_tail,
+                              null_tail=self.scaling_null_tail, null_model=self.scaling_null_model,
+                              edge_tolerance_m=self.scaling_edge_tolerance_m,
                               coarse_trim_min_effective_q2=float(self.scaling_coarse_trim_min_effective_q2))
 
     def validate(self):
@@ -153,7 +158,10 @@ class RunConfig:
     def from_recipe(cls, recipe):
         if recipe.get("format") != "musa-analysis" or recipe.get("version") != 1:
             raise ValueError("Expected a musa-analysis version 1 recipe.")
-        return cls(**recipe["parameters"]).validate()
+        parameters = dict(recipe["parameters"])
+        # Recipes written before the selector used the contained model.
+        parameters.setdefault("scaling_null_model", "contained")
+        return cls(**parameters).validate()
 
 
 def execute_analysis(

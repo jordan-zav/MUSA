@@ -18,7 +18,7 @@ is written to dist/qgis). In QGIS, open Plugins > Manage and Install
 Plugins > Install from ZIP and select the archive. Open
 Vector > MUSA > MUSA Workbench, or use the MUSA toolbar button.
 
-MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). The declared
+MUSA 1.4.0 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). The declared
 metadata range is 3.34–4.99. The same ZIP was tested offscreen on Windows
 with QGIS 3.44.12 and 4.4.1.
 The plugin bundles its own core, without changing global Python import paths.
@@ -95,7 +95,10 @@ using twelve relative mother/child-cell scales. Enter the source-specific
 observation resolution under Quality before running (the initial zero value
 is not a usable resolution). Processing analysis has the same required
 resolution entry. The Monte Carlo relocation test is a separate option, off
-by default. Results initially displays the global assessment, and shows the
+by default. Workbench and Scaling Support Processing use Fixed edge by default
+when enabled. The Spatial null model selector also offers Contained for
+reproduction. Edge tolerance defaults to 0.001 m. Results initially displays
+the global assessment, and shows the
 spectrum only if its diagnostics and shape support it.
 
 All three accept lineaments, polygon boundary, explicit metric analysis CRS and

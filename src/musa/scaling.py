@@ -14,10 +14,16 @@ import numpy as np
 from scipy.special import logsumexp
 
 from .control import check_cancelled
+from .trace_null import EDGE_TOLERANCE_M, clip_trace, junction_count, relocate_traces, split_edge
 
 
 @dataclass(frozen=True)
 class ScalingOptions:
+    """Scaling settings, with whole-trace edge-fixed translations by default.
+
+    The contained model retains the legacy relocation and support rules.
+    Edge tolerance is measured in metres from exterior and interior rings.
+    """
     resolution_m: float
     min_scales: int = 8
     min_decades: float = 1.0
@@ -39,6 +45,8 @@ class ScalingOptions:
     # support only and before any null replicate, until the coarsest kept scale
     # has at least this many effective q=2 boxes (minimum over the four origins).
     coarse_trim_min_effective_q2: float = 0.0
+    null_model: str = "edge_fixed"
+    edge_tolerance_m: float = EDGE_TOLERANCE_M
 
     def validate(self):
         numeric = [self.resolution_m, self.min_decades, self.min_effective_boxes,
@@ -65,6 +73,10 @@ class ScalingOptions:
             raise ValueError("Placement attempts must be a positive integer.")
         if self.renyi_order_policy not in ("legacy_block", "inform_q0_q2"):
             raise ValueError("Use renyi_order_policy='legacy_block' or 'inform_q0_q2'.")
+        if self.null_model not in ("edge_fixed", "contained"):
+            raise ValueError("Use null_model='edge_fixed' or 'contained'.")
+        if not np.isfinite(self.edge_tolerance_m) or self.edge_tolerance_m < 0:
+            raise ValueError("Use a finite, nonnegative edge tolerance in metres.")
         if self.null_tail not in ("upper", "two_sided"):
             raise ValueError("Use null_tail='upper' or 'two_sided'.")
         if self.coarse_trim_min_effective_q2 != 0 and self.coarse_trim_min_effective_q2 < 1:
@@ -391,6 +403,8 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
 
     Scales below resolution or above the declared boundary fraction are excluded
     by design, not by observed fit. No favorable interval is searched.
+    Edge-fixed placement keeps clipped source features together and fixes any
+    that approach a support boundary ring within the specified tolerance.
     """
     options.validate()
     check_cancelled(cancelled)
@@ -405,15 +419,38 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
         raise ValueError("Declare 1 to 64 distinct, positive box sizes.")
     if qs.ndim != 1 or not 1 <= len(qs) <= 401 or not np.isfinite(qs).all() or np.max(abs(qs)) > 100 or len(np.unique(qs)) != len(qs):
         raise ValueError("Declare distinct q values in [-100,100].")
+    edge_fixed = options.null_model == "edge_fixed"
     lines = []
-    for line in analyzer._line_geometries:
-        check_cancelled(cancelled)
-        lines.extend(part for part in _iter_line_parts(line.intersection(boundary)) if part.length > 0)
+    if edge_fixed:
+        traces = getattr(analyzer, "_trace_geometries", None)
+        if traces is None:
+            traces = analyzer._line_geometries
+        for trace in traces:
+            check_cancelled(cancelled)
+            clipped = clip_trace(trace, boundary)
+            if clipped is not None:
+                lines.append(clipped)
+        fixed, moved = split_edge(lines, boundary, options.edge_tolerance_m)
+    else:
+        for line in analyzer._line_geometries:
+            check_cancelled(cancelled)
+            lines.extend(part for part in _iter_line_parts(line.intersection(boundary)) if part.length > 0)
+        fixed, moved = [], lines
     length = sum(line.length for line in lines)
-    # Reject overlapping trace multiplicity rather than silently altering the
-    # conditional shape/length inventory used by the spatial null hypothesis.
-    if lines and not np.isclose(unary_union(lines).length, length, rtol=1e-9, atol=1e-8):
+    # Use union only to detect coincident mass. Its noded output is discarded.
+    overlaps = bool(lines and not np.isclose(unary_union(lines).length, length, rtol=1e-9, atol=1e-8))
+    if overlaps and not edge_fixed:
         raise ValueError("Deduplicate coincident trace segments before scaling assessment.")
+    warnings = []
+    if overlaps:
+        warnings.append("Overlapping trace segments detected. Deduplicate coincident length before scaling assessment.")
+    if options.null_replicates and not edge_fixed:
+        warnings.append("The contained null inflates false rejections for traces cut by the boundary or split at "
+                        "intersections. Use null_model='edge_fixed' except to reproduce earlier versions.")
+    junctions = junction_count(lines, boundary) if edge_fixed else 0
+    if junctions:
+        warnings.append("Possible pre-noding: at least three trace ends share an interior junction. "
+                        "Use original features to preserve trace identity.")
     width, height = np.diff(np.asarray(boundary.bounds).reshape(2, 2), axis=0)[0]
     maximum = min(width, height) * options.max_box_fraction
     scales = np.sort(requested[(requested >= options.resolution_m) & (requested <= maximum)])[::-1]
@@ -432,16 +469,37 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
               "requested_scales_m": requested.tolist(), "used_scales_m": scales.tolist(),
               "excluded_scales_m": sorted(set(requested.tolist()) - set(scales.tolist())),
               "grid_offsets": offsets.tolist(), "measure": "line length; no floor or zeta weighting",
+              "warnings": warnings, "shared_endpoint_junctions": junctions,
               "curves": [], "q_results": [], "null": {"status": "not_requested", "p_value": None,
               "statistic": "D0_minus_D2", "values": [], "replicates_requested": options.null_replicates,
-              "tail": options.null_tail},
+              "tail": options.null_tail, "null_model": options.null_model,
+              "edge_tolerance_m": options.edge_tolerance_m, "traces_fixed": len(fixed),
+              "traces_moved": len(moved), "moved_length_fraction":
+                  sum(trace.length for trace in moved) / length if length else None,
+              "null_replicates_low_effective": 0},
               "interpretation": "finite-range Renyi scaling diagnostics; not proof of fractality"}
-    if not lines or coverage < options.min_coverage or not len(scales):
-        reason = "no_line_support" if not lines else "low_coverage" if coverage < options.min_coverage else "no_resolved_scales"
+    no_movable = edge_fixed and options.null_replicates and not len(moved)
+    reason = None
+    if overlaps:
+        reason = "overlapping_traces"
+    elif not lines:
+        reason = "no_line_support"
+    elif coverage < options.min_coverage:
+        reason = "low_coverage"
+    elif not len(scales):
+        reason = "no_resolved_scales"
+    if reason:
         report["q_results"] = [{"q": float(q), "status": "insufficient_information", "reasons": [reason],
                                 "dimension": None, "margins": {}} for q in qs]
-        report["null"]["status"] = "insufficient_information"
+        if overlaps:
+            report["null"]["status"] = "overlapping_traces_no_p_value"
+        elif no_movable and lines:
+            report["null"]["status"] = "no_interior_traces_no_p_value"
+        else:
+            report["null"]["status"] = "insufficient_information"
         return report
+    if no_movable:
+        report["null"]["status"] = "no_interior_traces_no_p_value"
     trim = None
     if options.coarse_trim_min_effective_q2 > 0:
         scales, trim = _trim_coarse(lines, boundary, scales, offsets,
@@ -457,7 +515,8 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
             report["q_results"] = [{"q": float(q), "status": "insufficient_information",
                                     "reasons": ["coarse_scale_trimming_below_one_decade"],
                                     "dimension": None, "margins": {}} for q in qs]
-            report["null"]["status"] = "insufficient_information"
+            if not no_movable:
+                report["null"]["status"] = "insufficient_information"
             return report
     curves, effective, features = _curves(lines, boundary, scales, qs, offsets, cancelled, singularities=True)
     for k, q in enumerate(qs):
@@ -502,7 +561,7 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
     # Keep the historical field and its scope unchanged for legacy consumers.
     report["renyi_spectrum_order"] = {**report["renyi_dimension_order"], "scope": "requested_q"}
     report["renyi_pair_order"] = _pair_order(report["q_results"])
-    if not options.null_replicates:
+    if not options.null_replicates or no_movable:
         return report
     if trim is not None and trim["below_one_decade"]:
         report["null"]["status"] = "coarse_scale_trimming_below_one_decade"
@@ -524,22 +583,32 @@ def assess_lineament_scaling(analyzer, scales_m, options, *, support_id="global"
                 preserves="trace count, shape, length, orientation, total mass and polygon containment",
                 changes="trace positions, intersections, local density and spatial dependence",
                 inference="conditional spatial heterogeneity under this relocation model; not multifractality proof")
+    if edge_fixed:
+        null.update(model="fixed_edge_and_independent_uniform_translation_of_interior_traces",
+                    preserves="edge trace positions, trace count, shape, length, orientation and total mass")
     rng = np.random.default_rng(options.seed)
     x = np.log(1 / scales)
     x -= x.mean()
+    inner = boundary.buffer(-options.edge_tolerance_m) if edge_fixed else None
     for i in range(options.null_replicates):
         check_cancelled(cancelled)
         if progress:
             progress(f"Spatial relocation test: {i + 1}/{options.null_replicates}")
-        relocated = _relocate(lines, boundary, rng, options.max_placement_attempts, cancelled)
+        if edge_fixed:
+            shifted = relocate_traces(moved, inner, rng, cancelled)
+            relocated = None if shifted is None else np.concatenate((fixed, shifted))
+        else:
+            relocated = _relocate(lines, boundary, rng, options.max_placement_attempts, cancelled)
         if relocated is None:
             null["status"] = "placement_failed_no_p_value"
             return report
         null_curves, null_effective = _curves(relocated, boundary, scales, qs[pair], offsets, cancelled)
         # Never discard a difficult realization or resample until a fit passes.
         if min(null_effective) < options.min_effective_boxes - 1e-10:
-            null["status"] = "null_support_failed_no_p_value"
-            return report
+            null["null_replicates_low_effective"] += 1
+            if not edge_fixed:
+                null["status"] = "null_support_failed_no_p_value"
+                return report
         dimensions = [_fit(x, null_curves[:, j].mean(axis=0), "linear")[1][1] for j in range(2)]
         null["values"].append(float(dimensions[0] - dimensions[1]))
     if np.ptp(null["values"]) < 1e-10:
@@ -580,6 +649,9 @@ def write_scaling_reports(output_dir, reports):
               "leave_scale_out_range", "origin_dimension_range", "tau", "alpha", "f_alpha",
               "tau_status", "alpha_status", "f_alpha_status", "identity_status", "identity_max_error",
               "null_status", "null_p", "null_p_holm"]
+    null_fields = ["null_model", "edge_tolerance_m", "traces_fixed", "traces_moved",
+                   "moved_length_fraction", "null_replicates_low_effective"]
+    fields += null_fields + ["warnings", "shared_endpoint_junctions"]
     margin_keys = ("scale_count", "span_decades", "resolution_m", "min_effective_boxes", "r2",
                    "dimension_lower", "dimension_upper", "leave_scale_out_range", "origin_dimension_range")
     fields += ["renyi_order_policy", "renyi_spectrum_order_status", "renyi_pair_order_status",
@@ -603,6 +675,9 @@ def write_scaling_reports(output_dir, reports):
                 row.update(support_id=report["support_id"], reasons=";".join(result["reasons"]),
                            null_status=report["null"]["status"], null_p=report["null"]["p_value"],
                            null_p_holm=report["null"]["p_holm"])
+                row.update({key: report["null"].get(key) for key in null_fields})
+                row.update(warnings="; ".join(report.get("warnings", [])),
+                           shared_endpoint_junctions=report.get("shared_endpoint_junctions"))
                 pair_order = report.get("renyi_pair_order", {})
                 row.update(renyi_order_policy=report.get("renyi_order_policy", "legacy_block"),
                            renyi_spectrum_order_status=report.get("renyi_spectrum_order", {}).get("status"),

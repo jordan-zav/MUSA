@@ -362,7 +362,13 @@ dock.scaling_resolution.setValue(1)
 assert dock.config().scaling_null_replicates == 0
 dock.scaling_null_enabled.setChecked(True)
 assert dock.scaling_null.isEnabled() and dock.config().scaling_null_replicates == 199
+assert dock.scaling_null_model.isEnabled() and dock.config().scaling_null_model == "edge_fixed"
+assert dock.scaling_edge_tolerance.isEnabled() and dock.config().scaling_edge_tolerance_m == 1e-3
+dock.scaling_null_model.setCurrentIndex(1)
+assert dock.config().scaling_null_model == "contained" and not dock.scaling_edge_tolerance.isEnabled()
+dock.scaling_null_model.setCurrentIndex(0)
 dock.scaling_null_enabled.setChecked(False)
+assert not dock.scaling_null_model.isEnabled()
 assert dock.config().scaling_null_replicates == 0
 dock.q_min.setValue(-1)
 assert not dock.negative_q_note.isHidden()

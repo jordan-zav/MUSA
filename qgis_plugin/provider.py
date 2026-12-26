@@ -219,6 +219,12 @@ class ScalingSupportAlgorithm(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterEnum(
             "NULL_TAIL", tr(lang, "proc_null_tail"),
             options=[tr(lang, "tail_upper"), tr(lang, "tail_two_sided")], defaultValue=0))
+        self.addParameter(QgsProcessingParameterEnum(
+            "NULL_MODEL", tr(lang, "lbl_null_model"),
+            options=[tr(lang, "null_edge_fixed"), tr(lang, "null_contained")], defaultValue=0))
+        self.addParameter(QgsProcessingParameterNumber(
+            "EDGE_TOLERANCE", tr(lang, "lbl_edge_tolerance"),
+            type=NUMBER_TYPE.Double, defaultValue=1e-3, minValue=0))
         self.addParameter(QgsProcessingParameterNumber(
             "COARSE_TRIM", tr(lang, "proc_coarse_trim"),
             type=NUMBER_TYPE.Double, defaultValue=0, minValue=0, maxValue=1e6))
@@ -247,6 +253,8 @@ class ScalingSupportAlgorithm(QgsProcessingAlgorithm):
                 renyi_order_policy=("legacy_block", "inform_q0_q2")[
                     self.parameterAsEnum(parameters, "RENYI_ORDER_POLICY", context)],
                 scaling_null_tail=("upper", "two_sided")[self.parameterAsEnum(parameters, "NULL_TAIL", context)],
+                scaling_null_model=("edge_fixed", "contained")[self.parameterAsEnum(parameters, "NULL_MODEL", context)],
+                scaling_edge_tolerance_m=self.parameterAsDouble(parameters, "EDGE_TOLERANCE", context),
                 scaling_coarse_trim_min_effective_q2=self.parameterAsDouble(parameters, "COARSE_TRIM", context),
                 seed=self.parameterAsInt(parameters, "SEED", context),
             ).validate()

@@ -51,12 +51,12 @@ def controlled_curves(monkeypatch):
     return state
 
 
-def options(policy="inform_q0_q2"):
-    return scaling.ScalingOptions(1, null_replicates=19, renyi_order_policy=policy)
+def options(policy="inform_q0_q2", null_model="contained"):
+    return scaling.ScalingOptions(1, null_replicates=19, renyi_order_policy=policy, null_model=null_model)
 
 
-def assess(qs=(0, 2), policy="inform_q0_q2"):
-    return scaling.assess_lineament_scaling(model(qs), np.geomspace(2, 125, 16), options(policy))
+def assess(qs=(0, 2), policy="inform_q0_q2", null_model="contained"):
+    return scaling.assess_lineament_scaling(model(qs), np.geomspace(2, 125, 16), options(policy, null_model))
 
 
 def test_legacy_default_keeps_order_veto(controlled_curves):
@@ -109,6 +109,15 @@ def test_failed_replicate_keeps_prefix_and_is_not_replaced(controlled_curves, fa
     assert report["null"]["p_value"] is None
     assert len(report["null"]["values"]) == 2
     assert controlled_curves["relocations"] == 3
+
+
+def test_edge_fixed_counts_low_effective_replicate_without_discarding_it(controlled_curves):
+    controlled_curves["fail_effective_at"] = 3
+    report = assess(null_model="edge_fixed")
+    assert report["null"]["status"] == "complete"
+    assert len(report["null"]["values"]) == 19
+    assert report["null"]["null_replicates_low_effective"] == 1
+    assert report["null"]["p_value"] is not None
 
 
 def test_degenerate_null_keeps_abstention(controlled_curves):

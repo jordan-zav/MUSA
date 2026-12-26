@@ -3,7 +3,7 @@
 Start with the [user guide](USER_GUIDE.md), [tutorial](TUTORIAL.md),
 [installation](INSTALLATION.md), [engine and QGIS architecture](ARCHITECTURE.md),
 or [Python API without QGIS](PYTHON_API.md). The current mathematical reference
-is [theory.md](theory.md). Software version: MUSA 1.3.1. The instructions use
+is [theory.md](theory.md). Software version: MUSA 1.4.0. The instructions use
 the source repository or QGIS ZIP; they do not require an assumed PyPI release.
 
 ## Main documents

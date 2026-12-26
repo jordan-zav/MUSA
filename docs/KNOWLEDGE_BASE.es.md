@@ -206,7 +206,7 @@ Los umbrales de estos criterios se calibraron con medidas de dimensión conocida
 
 ### Recolocación condicional de trazas
 
-La última pregunta es si la organización observada se distingue de una disposición sin estructura espacial. MUSA la aborda con una prueba de Monte Carlo en el sentido de Besag y Diggle (1977): cada traza se traslada a una posición aleatoria dentro del mismo polígono, conservando su forma, longitud y orientación, y se recalcula el contraste T = D0 − D2 en cada réplica. Cambian las posiciones y las intersecciones; se mantienen el número de trazas, la longitud total y la rosa de orientaciones. La prueba solo se ejecuta cuando D0 y D2 son compatibles.
+La prueba Monte Carlo de ubicación de trazas sigue a Besag y Diggle (1977). El modelo de Borde fijo deja inmóviles las trazas cercanas a cualquier anillo del polígono y traslada de forma independiente y uniforme cada entidad interior completa dentro del polígono contraído. Contención reubica cada parte recortada dentro del polígono completo; reproduce versiones anteriores y rechaza mapas al azar con demasiada frecuencia. Ambos preservan forma, longitud y orientación. El contraste T = D0 − D2 se recalcula en cada réplica cuando ambos órdenes tienen escalamiento compatible en los datos observados.
 
 Con B réplicas válidas, el valor p de cola superior se calcula como recomiendan Phipson y Smyth (2010):
 

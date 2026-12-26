@@ -206,7 +206,7 @@ The thresholds of these criteria were calibrated with measures of known dimensio
 
 ### Conditional trace relocation
 
-The last question is whether the observed organization differs from an arrangement without spatial structure. MUSA addresses it with a Monte Carlo test in the sense of Besag and Diggle (1977): each trace is moved to a random position inside the same polygon, keeping its shape, length and orientation, and the contrast T = D0 − D2 is recomputed in each replicate. Positions and intersections change; the number of traces, the total length and the orientation rose are kept. The test runs only when D0 and D2 are compatible.
+The Monte Carlo test of trace placement follows Besag and Diggle (1977). The default Fixed edge model leaves traces near a polygon ring in place and independently translates whole interior features uniformly inside the contracted polygon. The Contained model relocates each clipped line part inside the full polygon; it reproduces earlier versions and rejects random maps far too often. Both preserve shape, length and orientation. T = D0 − D2 is recomputed for each replicate when the two observed dimensions have compatible scaling.
 
 With B valid replicates, the upper-tail p-value is computed as recommended by Phipson and Smyth (2010):
 

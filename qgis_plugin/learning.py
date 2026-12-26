@@ -122,8 +122,25 @@ def comparison_text(folder, language):
     return "\n".join(lines)
 
 
-def relocation_text(null, language="en"):
-    """Display the global conditional test together with its Monte Carlo resolution."""
+def relocation_text(null, language="en", junctions=0):
+    """Display the global conditional test, its Monte Carlo resolution and its caveats."""
+    text = _relocation_result(null, language)
+    if not text:
+        return ''
+    es = language == "es"
+    if null.get('status') == 'overlapping_traces_no_p_value':
+        text += (' Hay trazas superpuestas: elimine la longitud duplicada.' if es
+                 else ' Traces overlap: remove the duplicated length.')
+    if null.get('null_model') == 'contained':
+        text += (' Atención: el modelo de contención rechaza en exceso; use Borde fijo.' if es
+                 else ' Caution: the contained model rejects too often; use Fixed edge.')
+    if junctions:
+        text += (' Posibles trazas partidas en intersecciones; use las entidades originales.' if es
+                 else ' Traces may be split at intersections; use the original features.')
+    return text
+
+
+def _relocation_result(null, language):
     requested = null.get('replicates_requested', 0)
     if not requested:
         return ''

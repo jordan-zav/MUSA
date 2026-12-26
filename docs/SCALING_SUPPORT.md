@@ -92,21 +92,29 @@ dimension 1; this tool addresses their organization over observable scales.
 
 ## Conditional spatial null
 
-Set replicates to zero to disable, or at least 19 to enable. A fresh seed makes
-the simulation reproducible. Replicates independently translate each supplied,
-clipped trace part uniformly over feasible placements in the polygon. Shapes,
-lengths, orientations, trace count and total mass are retained. Intersections,
-local density and spatial dependencies are intentionally changed. The model is
-conditional on the observed shapes; it is not appropriate for every geological
-sampling design. Boundary censoring and interpretation of original fault IDs
-are not reconstructed. Exact coincident segments are not allowed in input.
+Set replicates to zero to disable, or at least 19 to enable. The seed controls
+reproducibility. The default model, edge_fixed, clips each input feature to the
+support polygon and keeps its parts together. A clipped feature within
+edge_tolerance_m (0.001 m by default) of any exterior or hole ring stays fixed.
+Each interior feature is translated independently and uniformly among placements
+where the whole feature is covered by the polygon contracted by that tolerance.
+Rejection sampling allows up to 400,000 proposals per trace per replicate.
+The contained model preserves the earlier behavior and translates each clipped
+line part independently within the full polygon.
+
+Both models preserve lengths, shapes, orientations and total mass. Use the original
+features whenever available. Interior junctions shared by three or more endpoints
+are reported as possible pre-noding. Coincident length is reported and precludes
+assessment under edge_fixed. The contained model retains its input error for overlap.
 
 The statistic is the fixed D0 minus D2 contrast; both q=0 and q=2 must be present
 and have compatible finite-range scaling. The same scales, grid offsets and
-estimator are used for every realization. No simulated realization is discarded
-until its fit passes. A failed placement or insufficient simulated support
-prevents a p-value rather than triggering selective resampling. A degenerate
-null distribution also receives no p-value.
+estimator are used for every realization. Failed placement, no movable interior
+traces under edge_fixed, or a degenerate null distribution yields no p-value.
+The edge_fixed model retains replicates below min_effective_boxes and records their
+number as null_replicates_low_effective. The contained model stops without a p-value
+if a replicate falls below the threshold. Both JSON and CSV record null_model,
+edge_tolerance_m, traces_fixed, traces_moved and moved_length_fraction.
 
 By default the Monte Carlo value is upper-tailed: (1 + number of simulated
 contrasts at least as large as observed) / (B + 1), including ties. The option
@@ -130,8 +138,10 @@ test) even to resolve a first Holm rejection at 0.05; JSON flags inadequate Mont
 Carlo resolution.
 
 The configuration calibrated in the accompanying simulation study uses
-renyi_order_policy="inform_q0_q2", null_tail="two_sided" and
-coarse_trim_min_effective_q2=4, with all other defaults unchanged. Those
+renyi_order_policy="inform_q0_q2", null_tail="two_sided",
+coarse_trim_min_effective_q2=4 and null_model="edge_fixed". It rejected 162 of 3443
+evaluated random maps (4.7%) at a nominal 5%. The contained model rejected 94%, or
+46% for traces split at intersections, and serves only to reproduce earlier runs. Those
 calibration results apply to that configuration and to the inventories studied,
 not to every map or setting.
 

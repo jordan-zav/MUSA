@@ -26,9 +26,18 @@ de terminal para recetas siguen pendientes**; musa-ui es el lanzador Tk legado.
 
 ## Instalación en QGIS
 
-QGIS es la interfaz principal de MUSA. MUSA 1.3.2 es compatible con QGIS 3.34+ (Qt5) y QGIS 4.4+ (Qt6).
-Consulta la [última release](https://github.com/jordan-zav/MUSA/releases/latest) para descargar un ZIP público o la [guía de QGIS](docs/QGIS.md) para construir e instalar el ZIP de 1.3.2 desde el código fuente.
+QGIS es la interfaz principal de MUSA. MUSA 1.4.0 es compatible con QGIS 3.34+ (Qt5) y QGIS 4.4+ (Qt6).
+Consulta la [última release](https://github.com/jordan-zav/MUSA/releases/latest) para descargar un ZIP público o la [guía de QGIS](docs/QGIS.md) para construir e instalar el ZIP de 1.4.0 desde el código fuente.
 El panel acoplable es bilingüe (español e inglés): detecta el idioma de QGIS al abrirse y permite alternar en vivo toda la interfaz, los gráficos de espectros y la pestaña Fundamentos desde el selector superior.
+
+MUSA 1.4.0 sustituye el nulo espacial de la prueba opcional de reubicación Monte
+Carlo. Las versiones anteriores reubicaban por separado cada parte recortada. En
+simulaciones con trazas completas al azar recortadas a diez contornos de mapas
+públicos, esa regla rechazó el 94 % de los mapas evaluados, y el 46 % cuando las
+trazas se habían partido en las intersecciones, con un nivel nominal del 5 %. El
+modelo de borde fijo rechazó el 4,7 %. Conviene repetir todo valor p de
+reubicación obtenido con las versiones 1.1.0 a 1.3.2. Las dimensiones, los
+espectros y el diagnóstico de escalamiento no cambian.
 
 Empieza por el [manual ilustrado en español](docs/USER_GUIDE.es.md), con capturas,
 un ejemplo guiado y soluciones para ventanas sin valores o problemas de desplazamiento.
@@ -125,7 +134,7 @@ pip install -e ".[gis,fast]"
 
 ## Estado y límites
 
-La release pública actual es 1.3.1; la primera del plugin de QGIS fue 1.1.0.
+La primera release del plugin de QGIS fue 1.1.0.
 Consulta el [alcance de la validación matemática](docs/SCALING_VALIDATION_STATUS.md):
 los filtros actuales no demuestran por sí solos fractalidad ni multifractalidad.
 La [validación ampliada con datos publicados](docs/EXTENDED_BENCHMARKS.md)
@@ -146,9 +155,7 @@ Los resultados generados y experimentos locales se excluyen del control de versi
 
 Si usas MUSA, cita la versión que utilizaste:
 
-Para la versión 1.3.1, usa CITATION.cff; la fecha y el DOI de versión se ajustan al publicar. Cita de la versión anterior:
-
-> Zavaleta, J. (2026). *MUSA: Multifractal Spectrum Analyzer* (versión 1.3.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24453350
+> Zavaleta, J. (2026). *MUSA: Multifractal Spectrum Analyzer* (versión 1.4.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24099090
 
 El DOI general [10.5281/zenodo.24099090](https://doi.org/10.5281/zenodo.24099090) apunta siempre a la última versión. El botón "Cite this repository" de GitHub usa [CITATION.cff](CITATION.cff).
 

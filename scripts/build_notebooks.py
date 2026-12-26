@@ -153,16 +153,16 @@ print("D_BC correcto:", cantor["classic"]["dimension"])
 display(Image(filename=str(output / "knowledge_cantor.png")))""")])
 
     notebook('04_trace_relocation', '04 · Recolocación condicional con 19 réplicas',
-             'El modelo traslada cada traza conservando forma, longitud y orientación dentro del mismo polígono. '
+             'El modelo de borde fijo conserva las trazas a 0,001 m o menos de cualquier anillo del polígono. Las trazas interiores se trasladan completas dentro del polígono contraído. '
              'La prueba evalúa T=D0−D2 con semilla 42 y cola bilateral. Se demuestra la ejecución con pocas réplicas.', [
         ('## Simulación y reporte\n\nEl intervalo de 16 escalas 10…1000 m queda fijo. '
-         'La política inform_q0_q2 conserva la advertencia de orden junto al contraste.', '''options = ScalingOptions(1, null_replicates=19, seed=42, renyi_order_policy="inform_q0_q2", null_tail="two_sided")
+         'La política inform_q0_q2 conserva la advertencia de orden junto al contraste.', '''options = ScalingOptions(1, null_replicates=19, seed=42, renyi_order_policy="inform_q0_q2", null_tail="two_sided", null_model="edge_fixed")
 report = assess_lineament_scaling(model, scales, options)
 assert report["null"]["status"] == "complete"
 assert len(report["null"]["values"]) == 19
 write_scaling_reports(output / "assessment", [report])
 saved = json.loads((output / "assessment/scaling_support.json").read_text())["supports"][0]["null"]
-display(pd.DataFrame([{key:saved[key] for key in ["observed", "p_value", "p_holm", "minimum_p", "holm_family_size"]}]))
+display(pd.DataFrame([{key:saved[key] for key in ["null_model", "traces_fixed", "traces_moved", "observed", "p_value", "p_holm", "minimum_p"]}]))
 figure, ax = plt.subplots(figsize=(6, 3))
 ax.hist(saved["values"], bins=7, label="Relocations")
 ax.axvline(saved["observed"], color="brown", label="Observed")

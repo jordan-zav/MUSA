@@ -89,6 +89,15 @@ UI_TEXTS = {
         "grp_null": "Optional Monte Carlo test",
         "lbl_null_replicates": "Relocation replicates",
         "lbl_null_tail": "Test tail",
+        "lbl_null_model": "Spatial null model",
+        "lbl_edge_tolerance": "Edge tolerance (m)",
+        "null_edge_fixed": "Fixed edge",
+        "null_contained": "Contained (legacy)",
+        "tt_null_model": (
+            "Fixed edge keeps whole traces near any polygon ring in place and translates interior "
+            "traces within the contracted polygon. Contained relocates every clipped line part, "
+            "reproduces earlier versions and rejects random maps too often."
+        ),
         "note_scaling": (
             "Checks dimension stability and curvature across the declared scales. "
             "The warning option retains the D0–D2 contrast when dimension order fails; all fit checks still apply. "
@@ -298,9 +307,11 @@ UI_TEXTS = {
             "spanning one decade; boxes above one quarter of the smaller domain extent are excluded. "
             "Compares linear, quadratic and segmented log-log fits by leave-one-scale-out prediction, "
             "reselecting the breakpoint in each training fold. Four shifted origins diagnose grid effects. "
-            "Optional independent trace translations preserve shapes, lengths and orientations inside "
-            "the boundary. Their Monte Carlo test concerns spatial heterogeneity, not proof of "
-            "multifractality. Use zero replicates to disable, or at least 19; the minimum p is 1/(B+1). "
+            "The default fixed-edge null holds traces within the edge tolerance (0.001 m by default) "
+            "in place and independently translates whole interior traces inside the contracted polygon. "
+            "The contained model relocates each clipped line part within the full polygon; it reproduces "
+            "earlier versions and rejects random maps too often. "
+            "Use zero replicates to disable, or at least 19; the minimum p is 1/(B+1). "
             "Outputs retain every q, including insufficient/unsupported fits. No best-range search. "
             "Dimension order is checked by default. The optional D0–D2 warning "
             "retains the slope contrast when order fails; fit and curvature checks still apply. "
@@ -402,6 +413,15 @@ UI_TEXTS = {
         "grp_null": "Prueba Monte Carlo opcional",
         "lbl_null_replicates": "Réplicas de reubicación",
         "lbl_null_tail": "Cola de la prueba",
+        "lbl_null_model": "Modelo nulo espacial",
+        "lbl_edge_tolerance": "Tolerancia de borde (m)",
+        "null_edge_fixed": "Borde fijo",
+        "null_contained": "Contención (modelo anterior)",
+        "tt_null_model": (
+            "Borde fijo conserva las trazas completas cercanas a cualquier anillo del polígono "
+            "y traslada las interiores dentro del polígono contraído. Contención reubica cada parte recortada, "
+            "reproduce versiones anteriores y rechaza mapas al azar con demasiada frecuencia."
+        ),
         "note_scaling": (
             "Comprueba la estabilidad y curvatura de la dimensión en las escalas declaradas. "
             "La opción de advertencia conserva el contraste D0–D2 cuando falla el orden; los demás criterios de ajuste se mantienen. "
@@ -619,9 +639,11 @@ UI_TEXTS = {
             "que abarquen una década; se excluyen cajas mayores a un cuarto del lado menor del dominio. "
             "Compara ajustes lineal, cuadrático y segmentado en log-log mediante validación cruzada dejando una escala fuera, "
             "reseleccionando el punto de quiebre en cada pliegue. Cuatro orígenes desplazados diagnostican efectos de grilla. "
-            "Las traslaciones independientes opcionales conservan forma, longitud y orientación dentro "
-            "del límite. Su prueba Monte Carlo evalúa heterogeneidad espacial, no demuestra "
-            "multifractalidad. Use cero réplicas para desactivar, o al menos 19; el p mínimo es 1/(B+1). "
+            "El modelo de borde fijo conserva las trazas dentro de la tolerancia del borde (0,001 m por defecto) "
+            "y traslada de forma independiente cada traza interior completa dentro del polígono contraído. "
+            "El modelo de contención reubica cada parte recortada dentro del polígono completo; reproduce "
+            "versiones anteriores y rechaza mapas al azar con demasiada frecuencia. "
+            "Use cero réplicas para desactivar, o al menos 19; el p mínimo es 1/(B+1). "
             "Las salidas conservan todos los órdenes q, incluidos los insuficientes o no respaldados. No busca rangos óptimos. "
             "El orden dimensional se verifica por defecto. La advertencia opcional D0–D2 "
             "conserva el contraste de pendientes cuando falla el orden; las pruebas de ajuste y curvatura siguen aplicándose. "

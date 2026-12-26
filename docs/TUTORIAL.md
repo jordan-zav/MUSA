@@ -7,10 +7,9 @@ not measurements from a real site.
 
 The line runs from (1000,1500) to (9000,6500); the domain is [0,10000]².
 The generator fixes 16 geometric box sizes from 10 to 1000 before fitting.
-The article policy is renyi_order_policy=inform_q0_q2, null_tail=two_sided,
-and coarse_trim_min_effective_q2=4. The example declares resolution 1, q=0,1,2,
-seed 42, and 999 relocation replicates. All other ScalingOptions remain at
-their defaults. A finite line has asymptotic geometric dimension 1; the
+The calibrated policy is renyi_order_policy=inform_q0_q2, null_tail=two_sided,
+coarse_trim_min_effective_q2=4 and null_model=edge_fixed. The example declares resolution 1, q=0,1,2,
+seed 42, and 999 relocation replicates. A finite line has asymptotic geometric dimension 1; the
 reported values are estimates over the declared finite interval.
 
 ## Case A: Python assessment and relocation test
@@ -18,7 +17,7 @@ reported values are estimates over the declared finite interval.
 ### Install and run
 
 Use a source checkout containing examples/scaling_tutorial.py and its
-scaling_tutorial_expected.json reference. The v1.3.0 tag includes this example and its reference file. Follow
+scaling_tutorial_expected.json reference. Follow
 [INSTALLATION.md](INSTALLATION.md) for dependencies, then run from that
 checkout's root:
 
@@ -87,7 +86,7 @@ write_scaling_reports("outputs/separate_assessment", [report])
 All 16 requested scales are retained. The minimum effective-q2 threshold is
 checked, but it removes no scale in this case. The relocation status is
 complete with 999 valid contrasts. Observed D0−D2 is −0.006716743697;
-two-sided p = 0.944 and p_Holm = 0.944 for this one-support family. Minimum
+two-sided p = 0.932 and p_Holm = 0.932 for this one-support family. Minimum
 raw p is 0.002. The decision at 0.05 is nonrejection.
 
 The small negative D0−D2 is retained rather than clipped. The selected order
@@ -117,7 +116,7 @@ states, and relocation-failure conditions.
 
 ## Case B: the same assessment in QGIS Processing
 
-Use the MUSA 1.3.1 plugin with QGIS 3.44.12, the checked runtime. This is the
+Use the MUSA 1.4.0 plugin with QGIS 3.44.12, the checked runtime. This is the
 independent Processing tool, not the descriptive Workbench's Run MUSA workflow.
 
 1. Install/enable the matching plugin ZIP as described in
@@ -151,6 +150,7 @@ python examples/scaling_tutorial.py --output outputs/scaling_inputs_only --prepa
 | Conditional trace-relocation replicates / NULL_REPLICATES | 999 |
 | Renyi order policy / RENYI_ORDER_POLICY | Inform q=0,2: warning without order veto (index 1) |
 | Monte Carlo tail / NULL_TAIL | Two-sided (index 1) |
+| Spatial null model / NULL_MODEL | Fixed edge (index 0) |
 | Coarse-end trimming / COARSE_TRIM | 4 |
 | Random seed / SEED | 42 |
 | New output folder / OUTPUT | A new folder, for example outputs/scaling_qgis |
@@ -159,7 +159,7 @@ python examples/scaling_tutorial.py --output outputs/scaling_inputs_only --prepa
    not require the descriptive global spectrum to pass its filter.
 7. Inspect run_manifest.json status=complete and scaling_support.json. Read
    supports[0].q_results and supports[0].null. Expect the same states,
-   Dq/tau values, 999 saved null contrasts, and p = 0.944 as Case A, within
+   Dq/tau values, 999 saved null contrasts, and p = 0.932 as Case A, within
    the documented numerical tolerance. The manifest and host provenance differ
    between execution routes and should not be compared byte-for-byte.
 8. Open scaling_support.csv and the saved spectral index/summary. Check each

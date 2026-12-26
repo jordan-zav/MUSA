@@ -148,8 +148,16 @@ Resolution and interval are examples to justify from the data. Unsupported
 scales are excluded. Information can remain insufficient; this is reported
 without searching afterward for a better-fitting interval. write_scaling_reports
 uses fixed filenames, so the example explicitly reserves a new folder.
+ScalingOptions.null_model defaults to "edge_fixed". The distance
+edge_tolerance_m (default 0.001 m) fixes clipped features near any polygon ring.
+Interior features move as whole objects within the contracted domain.
+The "contained" model reproduces earlier versions, has inflated false rejections
+and adds a warning to the report. In RunConfig the equivalent
+fields are scaling_null_model and scaling_edge_tolerance_m. Saved recipes
+without the model field load as "contained".
+
 The [user guide](USER_GUIDE.md) lists all ScalingOptions and the
-[tutorial](TUTORIAL.md) executes a complete synthetic case with the article policy.
+[tutorial](TUTORIAL.md) executes a complete synthetic case with the calibrated policy.
 
 For local support, pass boundary as the clipped window, nominal_area as the
 unclipped square's area, and a unique support_id. Add center_id, center_x,

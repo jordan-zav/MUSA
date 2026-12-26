@@ -44,10 +44,18 @@ Installation with pip from GitHub is available. PyPI publication and a general
 installed recipe-running CLI remain pending. The existing musa-ui entry point
 opens the legacy Tk interface; it is not the QGIS workbench or a headless runner.
 
-MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). For an available public ZIP, see the
-[latest release](https://github.com/jordan-zav/MUSA/releases/latest). To build 1.3.2 from this source and install it, follow the [QGIS guide](docs/QGIS.md).
+MUSA 1.4.0 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). For an available public ZIP, see the
+[latest release](https://github.com/jordan-zav/MUSA/releases/latest). To build 1.4.0 from this source and install it, follow the [QGIS guide](docs/QGIS.md).
 
 ![MUSA workbench in a real QGIS runtime with synthetic data](docs/images/qgis_musa_workbench.png)
+
+MUSA 1.4.0 replaces the spatial null used by the optional Monte Carlo relocation
+test. Earlier versions relocated each clipped line part independently. In
+simulations with whole random traces clipped to ten public map outlines, that
+rule rejected 94% of the evaluated maps, and 46% when traces had been split at
+intersections, at a nominal 5%. The fixed-edge model rejected 4.7%. Repeat any
+relocation p-value obtained with versions 1.1.0 to 1.3.2. Dimensions, spectra
+and the scaling diagnostic are unaffected.
 
 It is designed for spatial point data and geological lineaments where multifractal complexity must be interpreted separately from structural density and model reliability.
 
@@ -199,7 +207,7 @@ Generated datasets, local experiments, and temporary outputs are intentionally e
 
 ## Project status
 
-MUSA 1.3.1 is the current public release; 1.1.0 was the first QGIS plugin release.
+1.1.0 was the first QGIS plugin release.
 See the [mathematical validation scope](docs/SCALING_VALIDATION_STATUS.md) for what the
 current scaling diagnostics can establish.
 The [extended public-data benchmarks](docs/EXTENDED_BENCHMARKS.md) add original
@@ -215,9 +223,7 @@ a stable numerical fit or high zeta weight is not proof of a geological process.
 
 If you use MUSA, please cite the version you used:
 
-For version 1.3.1, use CITATION.cff; the release date and version DOI are finalized at publication. Previous release citation:
-
-> Zavaleta, J. (2026). *MUSA: Multifractal Spectrum Analyzer* (version 1.3.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24453350
+> Zavaleta, J. (2026). *MUSA: Multifractal Spectrum Analyzer* (version 1.4.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24099090
 
 The concept DOI [10.5281/zenodo.24099090](https://doi.org/10.5281/zenodo.24099090) always points to the latest version. GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
 

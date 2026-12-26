@@ -331,6 +331,15 @@ class MusaDock(QDockWidget):
         self.scaling_null_tail.addItem("", "two_sided")
         self.scaling_null_tail.setEnabled(False)
         self.scaling_null_enabled.toggled.connect(self.scaling_null_tail.setEnabled)
+        self.scaling_null_model = ScrollSafeComboBox()
+        self.scaling_null_model.addItem("", "edge_fixed")
+        self.scaling_null_model.addItem("", "contained")
+        self.scaling_edge_tolerance = _spin(defaults.scaling_edge_tolerance_m, 0, 1e9, 6)
+        self._bind_tooltip(self.scaling_null_model, "tt_null_model")
+        self._bind_tooltip(self.scaling_edge_tolerance, "tt_null_model")
+        self._sync_null_model_controls()
+        self.scaling_null_enabled.toggled.connect(self._sync_null_model_controls)
+        self.scaling_null_model.currentIndexChanged.connect(self._sync_null_model_controls)
         self.scaling_coarse_trim = _spin(0, 0, 1e6, 2)
         scaling.addRow(self.scaling_support)
         self.classic_comparison = QCheckBox()
@@ -345,6 +354,8 @@ class MusaDock(QDockWidget):
         null_test.addRow(self.scaling_null_enabled)
         self._add_row(null_test, "lbl_null_replicates", self.scaling_null)
         self._add_row(null_test, "lbl_null_tail", self.scaling_null_tail)
+        self._add_row(null_test, "lbl_null_model", self.scaling_null_model)
+        self._add_row(null_test, "lbl_edge_tolerance", self.scaling_edge_tolerance)
         advanced.addWidget(self._note("note_scaling"))
         advanced.addStretch()
 
@@ -572,6 +583,8 @@ class MusaDock(QDockWidget):
         self.scaling_order_policy.setItemText(1, ui["policy_inform_q0_q2"])
         self.scaling_null_tail.setItemText(0, ui["tail_upper"])
         self.scaling_null_tail.setItemText(1, ui["tail_two_sided"])
+        self.scaling_null_model.setItemText(0, ui["null_edge_fixed"])
+        self.scaling_null_model.setItemText(1, ui["null_contained"])
         for idx, panel_key in enumerate(("panel_f_alpha", "panel_dq", "panel_tau", "panel_alpha", "panel_all")):
             self.spectrum_panel.setItemText(idx, ui[panel_key])
         self.spectrum_values.setHorizontalHeaderLabels(ui["tbl_headers"])
@@ -696,9 +709,16 @@ class MusaDock(QDockWidget):
             scaling_window_limit=self.scaling_limit.value(),
             renyi_order_policy=self.scaling_order_policy.currentData(),
             scaling_null_tail=self.scaling_null_tail.currentData(),
+            scaling_null_model=self.scaling_null_model.currentData(),
+            scaling_edge_tolerance_m=self.scaling_edge_tolerance.value(),
             scaling_coarse_trim_min_effective_q2=self.scaling_coarse_trim.value(),
             **{key: box.isChecked() for key, box in self.options.items()},
         ).validate()
+
+    def _sync_null_model_controls(self):
+        enabled = self.scaling_null_enabled.isChecked()
+        self.scaling_null_model.setEnabled(enabled)
+        self.scaling_edge_tolerance.setEnabled(enabled and self.scaling_null_model.currentData() == "edge_fixed")
 
     def apply_config(self, config):
         for widget, value in (
@@ -719,6 +739,7 @@ class MusaDock(QDockWidget):
             (self.scaling_resolution, config.scaling_resolution_m),
             (self.scaling_null, config.scaling_null_replicates or 199),
             (self.scaling_limit, config.scaling_window_limit),
+            (self.scaling_edge_tolerance, config.scaling_edge_tolerance_m),
             (self.scaling_coarse_trim, config.scaling_coarse_trim_min_effective_q2),
         ):
             widget.setValue(value)
@@ -745,6 +766,7 @@ class MusaDock(QDockWidget):
         self.scaling_null_enabled.setChecked(config.scaling_null_replicates > 0)
         self.scaling_order_policy.setCurrentIndex(self.scaling_order_policy.findData(config.renyi_order_policy))
         self.scaling_null_tail.setCurrentIndex(self.scaling_null_tail.findData(config.scaling_null_tail))
+        self.scaling_null_model.setCurrentIndex(self.scaling_null_model.findData(config.scaling_null_model))
 
     def browse_output(self):
         path = QFileDialog.getExistingDirectory(self, self._t("dlg_output_parent"), self.output_root.text())
@@ -918,7 +940,9 @@ class MusaDock(QDockWidget):
                 )
             )
             global_support = next((support for support in report['supports'] if support['support_id'] == 'global'), None)
-            null_text = relocation_text(global_support.get('null', {}), language=self.learning_language) if global_support else ''
+            null_text = relocation_text(
+                global_support.get('null', {}), language=self.learning_language,
+                junctions=global_support.get('shared_endpoint_junctions', 0)) if global_support else ''
             if null_text:
                 self.summary.setText(self.summary.text() + '\n' + null_text)
 

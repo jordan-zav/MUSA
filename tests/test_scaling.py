@@ -134,7 +134,7 @@ def test_resolution_exclusions_and_partial_boundary_coverage_are_recorded():
 def test_coincident_segments_rejected_and_cancel_is_cooperative():
     line = LineString([(0, 500), (1000, 500)])
     with pytest.raises(ValueError, match="Deduplicate"):
-        assess_lineament_scaling(analyzer([line, line]), [10, 20], ScalingOptions(1))
+        assess_lineament_scaling(analyzer([line, line]), [10, 20], ScalingOptions(1, null_model="contained"))
     with pytest.raises(AnalysisCancelled):
         assess_lineament_scaling(analyzer([line]), np.geomspace(2, 125, 12), ScalingOptions(1), cancelled=lambda: True)
 
@@ -185,14 +185,14 @@ def test_conditional_null_is_reproducible_and_family_adjusted(tmp_path):
 
 def test_failed_null_placement_is_not_replaced_until_success(monkeypatch):
     import musa.scaling as scaling
-    monkeypatch.setattr(scaling, "_relocate", lambda *a, **kw: None)
+    monkeypatch.setattr(scaling, "relocate_traces", lambda *a, **kw: None)
     report = assess_lineament_scaling(null_model(), np.geomspace(2, 125, 8), null_options())
     assert report["null"]["status"] == "placement_failed_no_p_value"
     assert report["null"]["p_value"] is None
 
 
-def test_degenerate_null_is_not_called_significant():
+def test_all_fixed_null_is_not_called_significant():
     report = assess_lineament_scaling(analyzer([LineString([(0, 500), (1000, 500)])]),
                                       np.geomspace(2, 125, 8), null_options())
-    assert report["null"]["status"] == "degenerate_null_no_p_value"
+    assert report["null"]["status"] == "no_interior_traces_no_p_value"
     assert report["null"]["p_value"] is None

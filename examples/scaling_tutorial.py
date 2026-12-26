@@ -1,4 +1,4 @@
-"""Generate synthetic inputs and run the independent MUSA 1.3.1 assessment.
+"""Generate synthetic inputs and run the independent MUSA 1.4.0 assessment.
 
 Run from a source checkout: python examples/scaling_tutorial.py --output NEW_DIR
 Coordinates are unlocated model meters, not observations from a real site.
@@ -73,7 +73,7 @@ def main():
     lines, domain, crs, scales = definition()
     options = ScalingOptions(
         resolution_m=1, null_replicates=999, seed=42,
-        renyi_order_policy="inform_q0_q2", null_tail="two_sided",
+        renyi_order_policy="inform_q0_q2", null_tail="two_sided", null_model="edge_fixed",
         coarse_trim_min_effective_q2=4)
     options.validate()
     dataset = args.output / "inputs.gpkg"
@@ -88,13 +88,13 @@ def main():
         "input_file_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
         "processing": {"SCALES": ",".join(repr(float(v)) for v in scales), "RESOLUTION": 1,
                        "Q_MIN": 0, "Q_MAX": 2, "Q_STEP": 1, "NULL_REPLICATES": 999,
-                       "RENYI_ORDER_POLICY": 1, "NULL_TAIL": 1, "COARSE_TRIM": 4, "SEED": 42},
+                       "RENYI_ORDER_POLICY": 1, "NULL_TAIL": 1, "NULL_MODEL": 0, "COARSE_TRIM": 4, "SEED": 42},
     }
     (args.output / "protocol.json").write_text(json.dumps(protocol, indent=2), encoding="utf-8")
     config = RunConfig(q_min=0, q_max=2, q_step=1, scaling_support=True, scaling_resolution_m=1,
                        scaling_scales_m=tuple(scales), scaling_null_replicates=999,
                        renyi_order_policy="inform_q0_q2", scaling_null_tail="two_sided",
-                       scaling_coarse_trim_min_effective_q2=4, seed=42)
+                       scaling_null_model="edge_fixed", scaling_coarse_trim_min_effective_q2=4, seed=42)
     (args.output / "recipe.json").write_text(json.dumps(config.recipe(), indent=2), encoding="utf-8")
     if args.prepare_only:
         print("Inputs prepared; no assessment requested.")

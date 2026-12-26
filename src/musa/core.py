@@ -83,6 +83,7 @@ class MUSA:
         self.points = prepared.get("points")
         self._origin = prepared.get("origin")
         self._line_geometries = prepared.get("line_geometries")
+        self._trace_geometries = prepared.get("trace_geometries")
         self._boundary_geom = prepared.get("boundary_geom")
         self._active_crs = prepared.get("crs")
         self._source_gdf = prepared.get("source_gdf")
@@ -92,7 +93,8 @@ class MUSA:
         """Construct from already projected Shapely geometry, without CRS transforms.
 
         Coordinates must be in a projected CRS in metres. GIS hosts validate
-        and transform coordinates before calling this adapter.
+        and transform coordinates before calling this adapter. Each input feature
+        supplies one trace for the fixed-edge spatial null.
         """
         from shapely.geometry import LineString
         from .network import _iter_line_parts
@@ -101,12 +103,18 @@ class MUSA:
             raise ValueError("A valid, nonempty polygon boundary is required.")
         if not crs:
             raise ValueError("A projected CRS in metres is required.")
+        from .trace_null import clip_trace
+
         clipped = []
+        traces = []
         for geometry in lines:
             if geometry is None or geometry.is_empty:
                 continue
             if geometry.geom_type not in ("LineString", "MultiLineString") or not geometry.is_valid:
                 raise ValueError("Input must contain valid line geometry only.")
+            trace = clip_trace(geometry, boundary)
+            if trace is not None:
+                traces.append(trace)
             for part in _iter_line_parts(geometry.intersection(boundary)):
                 if isinstance(part, LineString) and part.length > 0:
                     clipped.append(part)
@@ -119,7 +127,9 @@ class MUSA:
         instance._kind = "lines"
         instance.points = None
         instance._origin = np.array(boundary.bounds[:2], dtype=float)
+        # Keep the legacy line parts for descriptive analyses and contained draws.
         instance._line_geometries = clipped
+        instance._trace_geometries = traces
         instance._boundary_geom = boundary
         instance._active_crs = crs
         instance._source_gdf = None
@@ -1927,6 +1937,8 @@ class MUSA:
         has_lines = any(isinstance(geom, (LineString, MultiLineString)) for geom in geoms)
 
         if has_lines:
+            from .trace_null import clip_trace
+
             if boundary is None:
                 raise ValueError("Para lineamientos debes proporcionar boundary (path o GeoDataFrame).")
             lines: list[Any] = []
@@ -1942,13 +1954,16 @@ class MUSA:
                     for line in geom.geoms:
                         if line.length > 0:
                             lines.append(line)
-            if not lines:
+            traces = [trace for geom in geoms if isinstance(geom, (LineString, MultiLineString))
+                      if (trace := clip_trace(geom, boundary_geom)) is not None]
+            if not lines and not traces:
                 raise ValueError("No se encontraron lineamientos validos en la capa GIS.")
             bounds = boundary_bounds if boundary_bounds is not None else gdf.total_bounds
             origin = np.array([bounds[0], bounds[1]], dtype=float)
             return {
                 "kind": "lines",
-                "line_geometries": lines,
+                "line_geometries": lines or traces,
+                "trace_geometries": traces,
                 "source_gdf": gdf,
                 "origin": origin,
                 "boundary_geom": boundary_geom,

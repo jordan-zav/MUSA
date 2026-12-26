@@ -94,6 +94,7 @@ def snapshot_sources(lines, boundary, target_crs, transform_context=None, *, sel
 
 
 def make_analyzer(snapshot, config):
+    """Keep one line geometry per source feature when preparing the analyzer."""
     from shapely import wkb
     from shapely.ops import unary_union
     from .runtime import core

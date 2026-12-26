@@ -1,6 +1,6 @@
 # Installation and execution routes
 
-Reference for MUSA 1.3.2. Git release examples below use the published 1.3.1 tag.
+Reference for MUSA 1.4.0.
 
 ## Choose a route
 
@@ -35,17 +35,17 @@ Linux/macOS:
 source .venv/bin/activate
 ~~~
 
-Install the published 1.3.1 source (requires Git):
+Install the 1.4.0 source (requires Git):
 
 ~~~text
-python -m pip install "musa-multifractal[gis] @ git+https://github.com/jordan-zav/MUSA.git@v1.3.1"
+python -m pip install "musa-multifractal[gis] @ git+https://github.com/jordan-zav/MUSA.git@v1.4.0"
 ~~~
 
 For a reproducible run, record the resolved commit hash. To work with examples
 and edit the source:
 
 ~~~text
-git clone --branch v1.3.1 https://github.com/jordan-zav/MUSA.git
+git clone --branch v1.4.0 https://github.com/jordan-zav/MUSA.git
 cd MUSA
 python -m pip install -e ".[gis]"
 ~~~
@@ -89,7 +89,7 @@ assessment and relocation test, follow [TUTORIAL.md](TUTORIAL.md).
 
 ## QGIS
 
-MUSA 1.3.2 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). Its metadata
+MUSA 1.4.0 supports QGIS 3.34+ (Qt5) and QGIS 4.4+ (Qt6). Its metadata
 range is 3.34–4.99. The same ZIP was tested offscreen on Windows with QGIS
 3.44.12 and 4.4.1.
 
@@ -119,7 +119,7 @@ and results.
 | GitHub source / pip from Git | Available; pin a release or commit |
 | Python wheel from pyproject.toml | Built and installed separately in the earlier audit; a point example ran without QGIS |
 | PyPI, musa-multifractal | The November 2, 2026 audit found no project; these instructions do not assume a later PyPI publication |
-| Plugin ZIP | 1.3.2 builds from this checkout. For public ZIPs, see GitHub Releases. |
+| Plugin ZIP | 1.4.0 builds from this checkout. For public ZIPs, see GitHub Releases. |
 | Official QGIS plugin catalog | Check the catalog's version separately; the earlier audit did not establish a catalog publication |
 | musa analysis command / python -m musa | Not implemented |
 | musa-ui | Legacy Tk launcher; neither the QGIS interface nor a recipe runner |
